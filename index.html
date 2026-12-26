@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>メダカ管理ノート</title>
+<title>メダカ管理ノート Ultimate 100</title>
 <style>
   :root {
     --bg: #f0f6f9;
@@ -18,55 +18,69 @@
     --winter: #1d4ed8;
     --winter-bg: #dbeafe;
     --danger: #e63946;
+    --danger-bg: #fee2e2;
     --text: #1e293b;
     --muted: #64748b;
     --border: #cbd5e1;
   }
+  body.dark {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --primary: #38bdf8;
+    --primary-light: #0c4a6e;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #334155;
+  }
+  body.large-text { font-size: 17px; }
   * { box-sizing: border-box; }
   body {
     margin: 0;
     font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
     background: var(--bg);
     color: var(--text);
-    padding-bottom: 40px;
+    padding-bottom: 60px;
+    transition: background 0.2s, color 0.2s;
   }
+  body.privacy-blur .container, body.privacy-blur .tabs { filter: blur(10px); pointer-events: none; user-select: none; }
   header {
     background: var(--primary);
     color: #fff;
-    padding: 16px;
-    text-align: center;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
     box-shadow: 0 2px 6px rgba(0,0,0,0.12);
   }
-  header h1 { margin: 0; font-size: 1.25rem; }
-  header p { margin: 4px 0 0; font-size: 0.8rem; opacity: 0.9; }
+  header h1 { margin: 0; font-size: 1.15rem; }
+  .header-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .header-actions button { background: rgba(255,255,255,0.2); color: #fff; padding: 5px 8px; font-size: 0.78rem; }
   .tabs {
     display: flex;
-    background: #fff;
+    background: var(--card);
     border-bottom: 1px solid var(--border);
     position: sticky;
     top: 0;
     z-index: 10;
+    overflow-x: auto;
   }
   .tab-btn {
     flex: 1;
-    padding: 12px 6px;
+    min-width: 72px;
+    padding: 11px 6px;
     border: none;
     background: transparent;
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     font-weight: bold;
     color: var(--muted);
     cursor: pointer;
     border-bottom: 3px solid transparent;
+    white-space: nowrap;
   }
-  .tab-btn.active {
-    color: var(--primary);
-    border-bottom-color: var(--primary);
-  }
-  .container {
-    max-width: 780px;
-    margin: 16px auto;
-    padding: 0 12px;
-  }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .container { max-width: 860px; margin: 14px auto; padding: 0 12px; }
   .section { display: none; }
   .section.active { display: block; }
   .card {
@@ -77,20 +91,11 @@
     box-shadow: 0 1px 4px rgba(0,0,0,0.08);
     border: 2px solid transparent;
   }
-  .card.selected-card {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 2px rgba(0, 119, 182, 0.15);
-  }
-  .card.winter-card {
-    border-left: 5px solid var(--winter);
-    background: #f8fbff;
-  }
-  .card.fed-card {
-    border-left: 5px solid var(--ok);
-  }
-  .card.unfed-card {
-    border-left: 5px solid var(--warn);
-  }
+  .card.selected-card { border-color: var(--primary); }
+  .card.winter-card { border-left: 5px solid var(--winter); }
+  .card.fed-card { border-left: 5px solid var(--ok); }
+  .card.unfed-card { border-left: 5px solid var(--warn); }
+  .card.alert-card { border-left: 5px solid var(--danger); }
   .card h2 {
     margin: 0 0 10px;
     font-size: 1rem;
@@ -100,18 +105,8 @@
     gap: 8px;
     flex-wrap: wrap;
   }
-  .tank-title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-  }
-  .tank-title input[type="checkbox"] {
-    width: 18px;
-    height: 18px;
-    cursor: pointer;
-    accent-color: var(--primary);
-  }
+  .tank-title { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .tank-title input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); }
   .badge {
     font-size: 0.72rem;
     padding: 3px 8px;
@@ -122,115 +117,112 @@
     display: inline-block;
   }
   .badge.outdoor { background: #dcfce7; color: #166534; }
+  .badge.warehouse { background: #ede9fe; color: #5b21b6; }
   .badge.status-ok { background: var(--ok-bg); color: var(--ok); }
   .badge.status-warn { background: var(--warn-bg); color: var(--warn); }
   .badge.status-winter { background: var(--winter-bg); color: var(--winter); }
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-  input, select {
+  .badge.status-danger { background: var(--danger-bg); color: var(--danger); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  input, select, textarea {
     width: 100%;
     padding: 8px 10px;
     border: 1px solid var(--border);
     border-radius: 6px;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
+    background: var(--card);
+    color: var(--text);
   }
   .col { flex: 1; min-width: 110px; }
   button {
-    padding: 8px 12px;
+    padding: 7px 11px;
     border: none;
     border-radius: 6px;
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     font-weight: bold;
     cursor: pointer;
     background: var(--primary);
     color: #fff;
   }
-  button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-  button.secondary { background: #e2e8f0; color: var(--text); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.secondary { background: #e2e8f0; color: #1e293b; }
   button.accent { background: var(--accent); }
   button.winter { background: var(--winter); }
+  button.warn { background: var(--warn); }
   button.danger { background: var(--danger); }
-  button.small { padding: 5px 9px; font-size: 0.78rem; }
-  .tank-stats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    font-size: 0.85rem;
-    color: var(--muted);
-    margin: 6px 0 8px;
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 8px;
-  }
-  .species-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 0;
-    border-bottom: 1px solid #f1f5f9;
-  }
-  .species-item:last-child { border-bottom: none; }
-  .log-item {
-    font-size: 0.85rem;
-    padding: 6px 0;
-    border-bottom: 1px dashed #e2e8f0;
-  }
-  .muted { color: var(--muted); font-size: 0.8rem; }
+  button.small { padding: 4px 8px; font-size: 0.76rem; }
+  .tank-stats { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.85rem; margin: 6px 0; align-items: center; }
+  .counter-box { display: inline-flex; align-items: center; gap: 4px; background: rgba(100,116,139,0.1); padding: 2px 6px; border-radius: 6px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .species-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); gap: 8px; flex-wrap: wrap; }
+  .log-item { font-size: 0.82rem; padding: 6px 0; border-bottom: 1px dashed var(--border); }
+  .muted { color: var(--muted); font-size: 0.78rem; }
   .table-wrap { overflow-x: auto; }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.83rem;
-  }
-  th, td {
-    border: 1px solid var(--border);
-    padding: 7px 6px;
-    text-align: left;
-    white-space: nowrap;
-  }
-  th {
-    background: #f1f5f9;
-    font-weight: bold;
-  }
+  table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  th, td { border: 1px solid var(--border); padding: 6px; text-align: left; white-space: nowrap; }
+  th { background: rgba(100,116,139,0.12); font-weight: bold; }
   .bulk-bar {
-    background: #e0f2fe;
-    border: 1px solid #bae6fd;
+    background: var(--primary-light);
+    border: 1px solid var(--border);
     border-radius: 10px;
     padding: 10px 12px;
     margin-bottom: 12px;
   }
-  .bulk-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 8px;
+  .progress { height: 8px; background: rgba(0,0,0,0.1); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .progress-fill { height: 100%; background: var(--ok); transition: width 0.2s; }
+  /* ロック画面 */
+  #lockScreen {
+    position: fixed; inset: 0; background: #0f172a; color: #fff;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 9999; padding: 20px; text-align: center;
+  }
+  #lockScreen input { max-width: 220px; text-align: center; font-size: 1.4rem; letter-spacing: 6px; margin: 12px 0; background: #1e293b; color: #fff; border-color: #475569; }
+  #toast {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    background: #1e293b; color: #fff; padding: 9px 16px; border-radius: 99px;
+    font-size: 0.82rem; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 999;
+  }
+  #toast.show { opacity: 0.95; }
+  #topBtn { position: fixed; right: 14px; bottom: 14px; border-radius: 99px; padding: 8px 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
+  @media print {
+    header, .tabs, .no-print, #topBtn, #toast { display: none !important; }
+    body { background: #fff; color: #000; }
+    .section { display: none !important; }
+    #table { display: block !important; }
   }
 </style>
 </head>
 <body>
 
+<!-- 防犯ロック画面 -->
+<div id="lockScreen">
+  <h2>🔒 セキュリティロック中</h2>
+  <p class="muted" style="color:#cbd5e1;">パスコードを入力して解除してください</p>
+  <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="****" onkeydown="if(event.key==='Enter') unlockApp()">
+  <div style="display:flex; gap:8px;">
+    <button onclick="unlockApp()">解除</button>
+  </div>
+  <p id="lockMsg" style="color:#f87171; font-size:0.85rem; margin-top:10px;"></p>
+</div>
+
 <header>
-  <h1>🐟 メダカ管理ノート</h1>
-  <p>データはこのブラウザに自動保存されます</p>
+  <div>
+    <h1>🐟 メダカ管理ノート Ultimate 100</h1>
+    <div style="font-size:0.72rem; opacity:0.9;" id="envHeader"></div>
+  </div>
+  <div class="header-actions no-print">
+    <button onclick="togglePrivacy()">👁️ 覗き見防止</button>
+    <button onclick="lockNow()" id="headerLockBtn" style="display:none;">🔒 ロック</button>
+    <button onclick="toggleDark()">🌙</button>
+    <button onclick="toggleFont()">文字A+</button>
+  </div>
 </header>
 
-<div class="tabs">
+<div class="tabs no-print">
   <button class="tab-btn active" onclick="switchTab('tanks', this)">水槽・容器</button>
   <button class="tab-btn" onclick="switchTab('table', this)">一覧表</button>
   <button class="tab-btn" onclick="switchTab('species', this)">品種登録</button>
-  <button class="tab-btn" onclick="switchTab('logs', this)">記録・設定</button>
+  <button class="tab-btn" onclick="switchTab('security', this)">防犯・設定</button>
+  <button class="tab-btn" onclick="switchTab('logs', this)">ログ</button>
 </div>
 
 <div class="container">
@@ -239,11 +231,12 @@
     <div class="card">
       <h2>＋ 容器・水槽を追加</h2>
       <div class="row">
-        <div class="col"><input id="tName" placeholder="例：屋内水槽1、NVボックス"></div>
+        <div class="col"><input id="tName" placeholder="容器名（例：屋内水槽1、NV13）"></div>
         <div class="col">
           <select id="tPlace">
             <option value="屋内">屋内</option>
             <option value="屋外（ウッドデッキ）">屋外（ウッドデッキ）</option>
+            <option value="倉庫">倉庫</option>
           </select>
         </div>
       </div>
@@ -253,28 +246,66 @@
         <div class="col"><input id="tFemale" type="number" min="0" value="0" placeholder="メス匹数"></div>
       </div>
       <div class="row">
-        <input id="tMemo" placeholder="メモ（例：ライト 07:00〜22:00、水温など）">
+        <div class="col"><input id="tTemp" type="number" step="0.5" placeholder="水温℃"></div>
+        <div class="col"><input id="tFeedType" placeholder="エサ（例：メダカプロス）"></div>
+        <div class="col"><input id="tLight" placeholder="ライト（例：07:00-22:00）"></div>
       </div>
-      <button onclick="addTank()">容器を登録</button>
-      <p class="muted" id="speciesHint" style="margin:8px 0 0;"></p>
+      <div class="row">
+        <input id="tMemo" placeholder="メモ（累代F1、ヒーター有無、ソーラー電源など）">
+      </div>
+      <button onclick="addTank()" class="write-btn">容器を登録</button>
+      <p class="muted" id="speciesHint" style="margin:6px 0 0;"></p>
     </div>
 
-    <!-- サマリー＆複数選択一括操作バー -->
+    <!-- フィルタ＆検索 -->
+    <div class="card" style="padding:10px 12px;">
+      <div class="row" style="margin-bottom:0;">
+        <div class="col"><input id="searchTank" placeholder="🔍 容器名・品種・メモで検索" oninput="renderAll()"></div>
+        <div class="col">
+          <select id="filterPlace" onchange="renderAll()">
+            <option value="all">場所：すべて</option>
+            <option value="屋内">屋内</option>
+            <option value="屋外">屋外</option>
+            <option value="倉庫">倉庫</option>
+          </select>
+        </div>
+        <div class="col">
+          <select id="filterStatus" onchange="renderAll()">
+            <option value="all">状態：すべて</option>
+            <option value="unfed">未エサのみ</option>
+            <option value="fed">本日エサ済</option>
+            <option value="winter">冬季停止中</option>
+            <option value="alert">要確認(水換/塩浴/水温)</option>
+          </select>
+        </div>
+        <div class="col">
+          <select id="sortOrder" onchange="renderAll()">
+            <option value="created">並び：登録順</option>
+            <option value="name">並び：名前順</option>
+            <option value="count">並び：匹数多い順</option>
+            <option value="water">並び：水換え古い順</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- サマリー＆一括操作 -->
     <div class="bulk-bar">
-      <div class="bulk-top">
-        <div id="todaySummary" class="muted" style="font-weight:bold; color:#0c4a6e;"></div>
-        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-          <span class="badge" id="selectedCount">選択中: 0</span>
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; align-items:center;">
+        <div id="todaySummary" style="font-size:0.82rem; font-weight:bold;"></div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span class="badge" id="selectedCount">選択: 0</span>
           <button class="secondary small" onclick="selectAll(true)">全選択</button>
           <button class="secondary small" onclick="selectAll(false)">全解除</button>
         </div>
       </div>
-      <div class="actions" style="margin-top:0;">
-        <button class="accent small bulk-btn" onclick="bulkAction('feed')" disabled>まとめてエサやり</button>
-        <button class="small bulk-btn" onclick="bulkAction('water')" disabled>まとめて水換え</button>
-        <button class="winter small bulk-btn" onclick="bulkAction('winterOn')" disabled>❄️ まとめて冬季餌停止</button>
-        <button class="secondary small bulk-btn" onclick="bulkAction('winterOff')" disabled>まとめて停止解除</button>
-        <button class="danger small bulk-btn" onclick="bulkAction('delete')" disabled>まとめて削除</button>
+      <div class="progress"><div class="progress-fill" id="feedProgress" style="width:0%"></div></div>
+      <div class="actions">
+        <button class="accent small bulk-btn write-btn" onclick="bulkAction('feed')" disabled>まとめてエサやり</button>
+        <button class="small bulk-btn write-btn" onclick="bulkAction('water')" disabled>まとめて水換え</button>
+        <button class="winter small bulk-btn write-btn" onclick="bulkAction('winterOn')" disabled>❄️ まとめて冬季停止</button>
+        <button class="secondary small bulk-btn write-btn" onclick="bulkAction('winterOff')" disabled>まとめて停止解除</button>
+        <button class="danger small bulk-btn write-btn" onclick="bulkAction('delete')" disabled>まとめて削除</button>
       </div>
     </div>
 
@@ -284,8 +315,19 @@
   <!-- 一覧表タブ -->
   <div id="table" class="section">
     <div class="card">
-      <h2>自動生成・管理一覧表 <span class="badge" id="tableCount">0容器</span></h2>
+      <h2>
+        <span>自動生成・管理一覧表 <span class="badge" id="tableCount">0容器</span></span>
+        <span class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="secondary small" onclick="copyTableText()">テキストコピー</button>
+          <button class="accent small" onclick="exportCSV()">CSV出力</button>
+          <button class="small" onclick="window.print()">印刷</button>
+        </span>
+      </h2>
       <div class="table-wrap" id="autoTable"></div>
+    </div>
+    <div class="card">
+      <h2>品種別・場所別サマリー</h2>
+      <div class="table-wrap" id="summaryTable"></div>
     </div>
   </div>
 
@@ -295,48 +337,108 @@
       <h2>＋ 新しい品種を登録</h2>
       <div class="row">
         <div class="col"><input id="sName" placeholder="品種名（例：白メダカ、オロチ）"></div>
-        <div class="col"><input id="sNote" placeholder="特徴メモ（例：ヒレ長、体外光など）"></div>
+        <div class="col"><input id="sNote" placeholder="特徴メモ（例：ヒレ長、体外光）"></div>
       </div>
-      <button onclick="addSpecies()">品種を追加</button>
+      <button onclick="addSpecies()" class="write-btn">品種を追加</button>
     </div>
     <div class="card">
-      <h2>登録済みの品種一覧 <span class="badge" id="speciesCount">0種</span></h2>
+      <h2>登録済み品種一覧 <span class="badge" id="speciesCount">0種</span></h2>
+      <input id="searchSpecies" placeholder="🔍 品種検索" oninput="renderAll()" style="margin-bottom:8px;">
       <div id="speciesList"></div>
     </div>
   </div>
 
-  <!-- 記録・設定タブ -->
-  <div id="logs" class="section">
+  <!-- 防犯・設定タブ -->
+  <div id="security" class="section">
     <div class="card">
-      <h2>最近の世話ログ</h2>
-      <div id="logList"></div>
-    </div>
-    <div class="card">
-      <h2>データバックアップ</h2>
-      <p class="muted">機種変更やデータ消去に備えて保存できます。</p>
+      <h2>🛡️ 防犯・セキュリティ設定</h2>
+      <div class="row">
+        <div class="col">
+          <label class="muted">パスコード（4〜6桁の数字・空で解除）</label>
+          <input id="setPin" type="password" inputmode="numeric" maxlength="6" placeholder="例：1234">
+        </div>
+        <div class="col">
+          <label class="muted">自動ロック（分・0で無効）</label>
+          <input id="setAutoLock" type="number" min="0" max="60" value="0">
+        </div>
+      </div>
       <div class="actions">
-        <button class="secondary" onclick="exportData()">JSONで書き出し</button>
-        <button class="secondary" onclick="document.getElementById('importFile').click()">JSONを読み込み</button>
+        <button onclick="saveSecurity()">セキュリティ設定を保存</button>
+        <button class="secondary" onclick="toggleReadOnly()" id="readOnlyBtn">閲覧専用モード：OFF</button>
+        <button class="secondary" onclick="toggleRightClick()" id="rcBtn">右クリック禁止：OFF</button>
+      </div>
+      <p class="muted" id="secInfo" style="margin-top:8px;"></p>
+    </div>
+
+    <div class="card">
+      <h2>🌤️ 今日の環境・防犯チェック</h2>
+      <div class="row">
+        <div class="col">
+          <select id="envWeather" onchange="saveEnv()">
+            <option value="晴れ">☀️ 晴れ</option>
+            <option value="曇り">☁️ 曇り</option>
+            <option value="雨">🌧️ 雨</option>
+            <option value="雪">❄️ 雪</option>
+          </select>
+        </div>
+        <div class="col"><input id="envTemp" type="number" step="0.5" placeholder="外気温℃" onchange="saveEnv()"></div>
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.88rem;">
+        <input type="checkbox" id="envCoverCheck" style="width:18px;height:18px;" onchange="saveEnv()">
+        屋外フタ・防犯・猫/鳥よけネット確認済み
+      </label>
+    </div>
+
+    <div class="card">
+      <h2>💾 バックアップ・データ管理</h2>
+      <p class="muted" id="storageInfo"></p>
+      <div class="actions">
+        <button class="accent" onclick="exportData()">JSONバックアップ書き出し</button>
+        <button class="secondary" onclick="document.getElementById('importFile').click()">JSON読み込み</button>
+        <button class="danger" onclick="wipeAllData()">全データ消去</button>
         <input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)">
       </div>
     </div>
   </div>
+
+  <!-- ログタブ -->
+  <div id="logs" class="section">
+    <div class="card">
+      <h2>📝 操作・飼育ログ</h2>
+      <div class="row">
+        <div class="col"><input id="manualLog" placeholder="一言メモを追加（例：水換え用汲み置き完了）"></div>
+        <button onclick="addManualLog()" class="write-btn">メモ記録</button>
+      </div>
+      <div class="row">
+        <div class="col"><input id="searchLog" placeholder="🔍 ログを検索" oninput="renderAll()"></div>
+        <button class="danger small" onclick="clearLogs()">ログ全消去</button>
+      </div>
+      <div id="logList"></div>
+    </div>
+  </div>
 </div>
+
+<div id="toast"></div>
+<button id="topBtn" class="secondary small no-print" onclick="window.scrollTo({top:0,behavior:'smooth'})">▲ TOP</button>
 
 <script>
 const STORAGE_KEY = 'medaka_manager_v2';
-
-let data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
-  species: [],
-  tanks: [],
-  logs: []
-};
+let data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+if (!data.species) data.species = [];
+if (!data.tanks) data.tanks = [];
+if (!data.logs) data.logs = [];
+if (!data.settings) data.settings = { pin:'', autoLockMin:0, dark:false, large:false, readOnly:false, noRightClick:false, lastAccess:'', weather:'晴れ', airTemp:'', coverCheck:false };
 
 let selectedIds = new Set();
+let failCount = 0;
+let lockUntil = 0;
+let lastActivity = Date.now();
 
-function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  renderAll();
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
 }
 
 function todayKey() {
@@ -349,8 +451,31 @@ function nowStr() {
   return `${todayKey()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
 }
 
-function isFedToday(tank) {
-  return tank.lastFeed && tank.lastFeed.startsWith(todayKey());
+function daysSince(dateStr) {
+  if (!dateStr) return null;
+  const part = dateStr.split(' ')[0].replace(/\//g, '-');
+  const diff = (new Date() - new Date(part)) / (1000 * 60 * 60 * 24);
+  return Math.max(0, Math.floor(diff));
+}
+
+function save() {
+  data.settings.lastAccess = nowStr();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  renderAll();
+}
+
+function addLog(text) {
+  data.logs.unshift({ time: nowStr(), text });
+  if (data.logs.length > 200) data.logs.pop();
+}
+
+function guardWrite() {
+  if (data.settings.readOnly) { toast('閲覧専用モード中です'); return false; }
+  return true;
+}
+
+function isFedToday(t) {
+  return (t.lastFeed && t.lastFeed.startsWith(todayKey())) || t.fedAmDate === todayKey() || t.fedPmDate === todayKey();
 }
 
 function switchTab(id, btn) {
@@ -360,74 +485,114 @@ function switchTab(id, btn) {
   btn.classList.add('active');
 }
 
-function toggleSelect(id) {
-  if (selectedIds.has(id)) {
-    selectedIds.delete(id);
-  } else {
-    selectedIds.add(id);
-  }
-  renderAll();
+// セキュリティ系
+function lockNow() {
+  if (!data.settings.pin) return;
+  document.getElementById('lockScreen').style.display = 'flex';
+  document.getElementById('pinInput').value = '';
+  document.getElementById('lockMsg').textContent = '';
+  addLog('🔒 画面をロック');
 }
 
-function selectAll(checked) {
-  if (checked) {
-    data.tanks.forEach(t => selectedIds.add(t.id));
-  } else {
-    selectedIds.clear();
+function unlockApp() {
+  if (Date.now() < lockUntil) {
+    document.getElementById('lockMsg').textContent = `ロックアウト中（残り${Math.ceil((lockUntil-Date.now())/1000)}秒）`;
+    return;
   }
-  renderAll();
+  const input = document.getElementById('pinInput').value;
+  if (input === data.settings.pin) {
+    document.getElementById('lockScreen').style.display = 'none';
+    failCount = 0;
+    lastActivity = Date.now();
+    addLog('🔓 ロックを解除');
+    save();
+    toast('ロックを解除しました');
+  } else {
+    failCount++;
+    if (failCount >= 5) {
+      lockUntil = Date.now() + 30000;
+      failCount = 0;
+      document.getElementById('lockMsg').textContent = '5回失敗したため30秒間ロックアウトします';
+      addLog('⚠️ パスコード5回失敗（ロックアウト）');
+    } else {
+      document.getElementById('lockMsg').textContent = `パスコードが違います（${failCount}/5）`;
+    }
+  }
 }
 
-function bulkAction(action) {
-  const targets = data.tanks.filter(t => selectedIds.has(t.id));
-  if (targets.length === 0) return;
+function saveSecurity() {
+  const pin = document.getElementById('setPin').value.trim();
+  if (pin && !/^\d{4,6}$/.test(pin)) return alert('パスコードは4〜6桁の数字で入力してください');
+  data.settings.pin = pin;
+  data.settings.autoLockMin = Math.max(0, Number(document.getElementById('setAutoLock').value) || 0);
+  addLog('🛡️ セキュリティ設定を更新');
+  save();
+  toast('セキュリティ設定を保存しました');
+}
 
-  const t = nowStr();
-  if (action === 'feed') {
-    let count = 0;
-    targets.forEach(tank => {
-      if (!tank.winterStop) {
-        tank.lastFeed = t;
-        count++;
-      }
-    });
-    if (count > 0) addLog(`選択した${count}容器にまとめてエサやり`);
-    else alert('選択した容器はすべて冬季餌停止中です');
-  } else if (action === 'water') {
-    targets.forEach(tank => tank.lastWater = t);
-    addLog(`選択した${targets.length}容器をまとめて水換え・足し水`);
-  } else if (action === 'winterOn') {
-    targets.forEach(tank => tank.winterStop = true);
-    addLog(`選択した${targets.length}容器を冬季餌停止に設定`);
-  } else if (action === 'winterOff') {
-    targets.forEach(tank => tank.winterStop = false);
-    addLog(`選択した${targets.length}容器の冬季餌停止を解除`);
-  } else if (action === 'delete') {
-    if (!confirm(`選択した${targets.length}容器を削除しますか？`)) return;
-    data.tanks = data.tanks.filter(tank => !selectedIds.has(tank.id));
-    selectedIds.clear();
-    addLog(`${targets.length}容器をまとめて削除`);
+function togglePrivacy() { document.body.classList.toggle('privacy-blur'); }
+function toggleDark() { data.settings.dark = !data.settings.dark; applyUI(); save(); }
+function toggleFont() { data.settings.large = !data.settings.large; applyUI(); save(); }
+function toggleReadOnly() { data.settings.readOnly = !data.settings.readOnly; save(); toast(`閲覧専用: ${data.settings.readOnly?'ON':'OFF'}`); }
+function toggleRightClick() { data.settings.noRightClick = !data.settings.noRightClick; save(); }
+
+document.addEventListener('contextmenu', e => { if (data.settings.noRightClick) e.preventDefault(); });
+['click','keydown','touchstart'].forEach(ev => document.addEventListener(ev, () => lastActivity = Date.now()));
+setInterval(() => {
+  if (data.settings.pin && data.settings.autoLockMin > 0) {
+    if (Date.now() - lastActivity > data.settings.autoLockMin * 60000) lockNow();
   }
+}, 15000);
+
+function applyUI() {
+  document.body.classList.toggle('dark', !!data.settings.dark);
+  document.body.classList.toggle('large-text', !!data.settings.large);
+  document.getElementById('headerLockBtn').style.display = data.settings.pin ? 'inline-block' : 'none';
+}
+
+function saveEnv() {
+  data.settings.weather = document.getElementById('envWeather').value;
+  data.settings.airTemp = document.getElementById('envTemp').value;
+  data.settings.coverCheck = document.getElementById('envCoverCheck').checked;
   save();
 }
 
+// 品種
 function addSpecies() {
+  if (!guardWrite()) return;
   const name = document.getElementById('sName').value.trim();
   const note = document.getElementById('sNote').value.trim();
   if (!name) return alert('品種名を入力してください');
   data.species.push({ id: 's_' + Date.now(), name, note });
   document.getElementById('sName').value = '';
   document.getElementById('sNote').value = '';
+  addLog(`品種「${name}」を追加`);
+  save();
+  toast('品種を追加しました');
+}
+
+function editSpecies(id) {
+  if (!guardWrite()) return;
+  const s = data.species.find(x => x.id === id);
+  if (!s) return;
+  const n = prompt('品種名を編集', s.name);
+  if (n === null || !n.trim()) return;
+  const note = prompt('特徴メモを編集', s.note || '');
+  s.name = n.trim();
+  s.note = (note || '').trim();
   save();
 }
 
 function deleteSpecies(id) {
-  if (!confirm('この品種を一覧から削除しますか？')) return;
+  if (!guardWrite()) return;
+  if (!confirm('この品種を削除しますか？')) return;
   data.species = data.species.filter(s => s.id !== id);
   save();
 }
 
+// 容器
 function addTank() {
+  if (!guardWrite()) return;
   const name = document.getElementById('tName').value.trim();
   if (!name) return alert('容器名を入力してください');
   const tank = {
@@ -437,217 +602,333 @@ function addTank() {
     species: document.getElementById('tSpecies').value || '未設定',
     male: Number(document.getElementById('tMale').value) || 0,
     female: Number(document.getElementById('tFemale').value) || 0,
+    temp: document.getElementById('tTemp').value,
+    feedType: document.getElementById('tFeedType').value.trim(),
+    light: document.getElementById('tLight').value.trim(),
     memo: document.getElementById('tMemo').value.trim(),
-    lastFeed: '',
-    lastWater: '',
-    winterStop: false
+    lastFeed: '', fedAmDate: '', fedPmDate: '',
+    lastWater: '', lastAddWater: '', lastFilter: '',
+    winterStop: false, saltBath: false, isFry: false, hasEggs: false, eggCount: 0,
+    clarity: 'クリア', aeration: false
   };
   data.tanks.push(tank);
-  document.getElementById('tName').value = '';
-  document.getElementById('tMemo').value = '';
+  ['tName','tTemp','tFeedType','tLight','tMemo'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('tMale').value = 0;
   document.getElementById('tFemale').value = 0;
   addLog(`${tank.name}（${tank.species}）を登録`);
   save();
+  toast('容器を登録しました');
+}
+
+function duplicateTank(id) {
+  if (!guardWrite()) return;
+  const t = data.tanks.find(x => x.id === id);
+  if (!t) return;
+  const copy = JSON.parse(JSON.stringify(t));
+  copy.id = 't_' + Date.now();
+  copy.name = t.name + ' (コピー)';
+  data.tanks.push(copy);
+  addLog(`${t.name} を複製`);
+  save();
+}
+
+function editTank(id) {
+  if (!guardWrite()) return;
+  const t = data.tanks.find(x => x.id === id);
+  if (!t) return;
+  const name = prompt('容器名', t.name);
+  if (name !== null && name.trim()) t.name = name.trim();
+  const temp = prompt('水温℃（空欄可）', t.temp || '');
+  if (temp !== null) t.temp = temp.trim();
+  const memo = prompt('メモ', t.memo || '');
+  if (memo !== null) t.memo = memo.trim();
+  save();
+}
+
+function changeCount(id, field, delta) {
+  if (!guardWrite()) return;
+  const t = data.tanks.find(x => x.id === id);
+  if (!t) return;
+  t[field] = Math.max(0, (t[field] || 0) + delta);
+  save();
 }
 
 function deleteTank(id) {
+  if (!guardWrite()) return;
   if (!confirm('この容器を削除しますか？')) return;
+  if (!confirm('本当によろしいですか？（二重確認）')) return;
   data.tanks = data.tanks.filter(t => t.id !== id);
   selectedIds.delete(id);
   save();
 }
 
-function toggleWinter(id) {
-  const tank = data.tanks.find(t => t.id === id);
-  if (!tank) return;
-  tank.winterStop = !tank.winterStop;
-  addLog(`${tank.name} を${tank.winterStop ? '冬季餌停止' : '通常給餌'}に変更`);
+function toggleFlag(id, flag) {
+  if (!guardWrite()) return;
+  const t = data.tanks.find(x => x.id === id);
+  if (!t) return;
+  t[flag] = !t[flag];
   save();
 }
 
 function recordAction(id, type) {
-  const tank = data.tanks.find(t => t.id === id);
-  if (!tank) return;
-  const t = nowStr();
-  if (type === 'feed') {
-    if (tank.winterStop) return;
-    tank.lastFeed = t;
-    addLog(`${tank.name} にエサやり`);
-  } else if (type === 'water') {
-    tank.lastWater = t;
-    addLog(`${tank.name} を水換え・足し水`);
-  } else if (type === 'egg') {
-    addLog(`${tank.name} で産卵・採卵を確認`);
-  }
+  if (!guardWrite()) return;
+  const t = data.tanks.find(x => x.id === id);
+  if (!t) return;
+  const now = nowStr();
+  if (type === 'am') { if (t.winterStop) return; t.fedAmDate = todayKey(); t.lastFeed = now; addLog(`${t.name} 朝エサ`); }
+  if (type === 'pm') { if (t.winterStop) return; t.fedPmDate = todayKey(); t.lastFeed = now; addLog(`${t.name} 夕エサ`); }
+  if (type === 'water') { t.lastWater = now; addLog(`${t.name} 水換え`); }
+  if (type === 'addwater') { t.lastAddWater = now; addLog(`${t.name} 足し水`); }
+  if (type === 'filter') { t.lastFilter = now; addLog(`${t.name} フィルター掃除`); }
+  if (type === 'egg') { t.eggCount = (t.eggCount || 0) + 1; t.hasEggs = true; addLog(`${t.name} 採卵(+1)`); }
   save();
 }
 
-function addLog(text) {
-  data.logs.unshift({ time: nowStr(), text });
-  if (data.logs.length > 50) data.logs.pop();
+function toggleSelect(id) {
+  selectedIds.has(id) ? selectedIds.delete(id) : selectedIds.add(id);
+  renderAll();
+}
+
+function selectAll(checked) {
+  checked ? data.tanks.forEach(t => selectedIds.add(t.id)) : selectedIds.clear();
+  renderAll();
+}
+
+function bulkAction(action) {
+  if (!guardWrite()) return;
+  const targets = data.tanks.filter(t => selectedIds.has(t.id));
+  if (!targets.length) return;
+  const now = nowStr();
+  if (action === 'feed') {
+    targets.forEach(t => { if (!t.winterStop) { t.lastFeed = now; t.fedAmDate = todayKey(); } });
+    addLog(`${targets.length}容器にまとめてエサやり`);
+  } else if (action === 'water') {
+    targets.forEach(t => t.lastWater = now);
+    addLog(`${targets.length}容器をまとめて水換え`);
+  } else if (action === 'winterOn') {
+    targets.forEach(t => t.winterStop = true);
+    addLog(`${targets.length}容器を冬季停止に設定`);
+  } else if (action === 'winterOff') {
+    targets.forEach(t => t.winterStop = false);
+    addLog(`${targets.length}容器の冬季停止を解除`);
+  } else if (action === 'delete') {
+    if (!confirm(`選択した${targets.length}容器を削除しますか？`)) return;
+    data.tanks = data.tanks.filter(t => !selectedIds.has(t.id));
+    selectedIds.clear();
+    addLog(`${targets.length}容器をまとめて削除`);
+  }
+  save();
+  toast('一括操作を実行しました');
 }
 
 function getStatusBadge(t) {
-  if (t.winterStop) return '<span class="badge status-winter">❄️ 冬季餌停止中</span>';
+  if (t.winterStop) return '<span class="badge status-winter">❄️ 冬季停止中</span>';
   if (isFedToday(t)) return '<span class="badge status-ok">✅ 本日エサ済</span>';
   return '<span class="badge status-warn">⏳ 未エサ</span>';
 }
 
-function renderAll() {
-  // 存在しないIDの選択状態を掃除
-  const validIds = new Set(data.tanks.map(t => t.id));
-  selectedIds.forEach(id => {
-    if (!validIds.has(id)) selectedIds.delete(id);
-  });
-
-  // 品種セレクトボックス
-  const sel = document.getElementById('tSpecies');
-  const hint = document.getElementById('speciesHint');
-  if (data.species.length === 0) {
-    sel.innerHTML = '<option value="未設定">品種未登録（先に品種登録へ）</option>';
-    hint.textContent = '※ まずは「品種登録」タブから飼育中の品種を追加するとここで選べます。';
-  } else {
-    sel.innerHTML = data.species.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
-    hint.textContent = '';
+function getAlertTags(t) {
+  const tags = [];
+  const wd = daysSince(t.lastWater);
+  if (wd !== null && wd >= 7) tags.push(`<span class="badge status-danger">水換え${wd}日経過</span>`);
+  if (t.temp !== '' && t.temp !== undefined) {
+    const tmp = Number(t.temp);
+    if (tmp <= 10) tags.push('<span class="badge status-winter">低水温(停止推奨)</span>');
+    if (tmp >= 30) tags.push('<span class="badge status-danger">高水温注意</span>');
   }
+  if (t.saltBath) tags.push('<span class="badge status-danger">塩浴/薬浴中</span>');
+  if (t.isFry) tags.push('<span class="badge">針子/稚魚</span>');
+  if (t.hasEggs) tags.push('<span class="badge status-ok">抱卵/卵あり</span>');
+  return tags.join(' ');
+}
+
+function renderAll() {
+  applyUI();
+  const valid = new Set(data.tanks.map(t => t.id));
+  selectedIds.forEach(id => { if (!valid.has(id)) selectedIds.delete(id); });
+
+  document.getElementById('envHeader').textContent =
+    `${data.settings.weather} ${data.settings.airTemp ? data.settings.airTemp+'℃' : ''} ／ 防犯フタ確認:${data.settings.coverCheck?'済':'未'}`;
+
+  // 設定フォーム同期
+  document.getElementById('setPin').value = data.settings.pin || '';
+  document.getElementById('setAutoLock').value = data.settings.autoLockMin || 0;
+  document.getElementById('readOnlyBtn').textContent = `閲覧専用モード：${data.settings.readOnly?'ON':'OFF'}`;
+  document.getElementById('rcBtn').textContent = `右クリック禁止：${data.settings.noRightClick?'ON':'OFF'}`;
+  document.getElementById('envWeather').value = data.settings.weather || '晴れ';
+  document.getElementById('envTemp').value = data.settings.airTemp || '';
+  document.getElementById('envCoverCheck').checked = !!data.settings.coverCheck;
+  document.getElementById('secInfo').textContent = `最終アクセス: ${data.settings.lastAccess || '初回'}`;
+  const usedBytes = JSON.stringify(data).length;
+  document.getElementById('storageInfo').textContent = `現在の保存容量目安：約 ${(usedBytes/1024).toFixed(1)} KB`;
+
+  // 品種セレクト
+  const sel = document.getElementById('tSpecies');
+  sel.innerHTML = data.species.length
+    ? data.species.map(s => `<option value="${s.name}">${s.name}</option>`).join('')
+    : '<option value="未設定">品種未登録</option>';
+  document.getElementById('speciesHint').textContent = data.species.length ? '' : '※ 先に「品種登録」タブから品種を追加できます。';
 
   // 品種一覧
+  const sq = (document.getElementById('searchSpecies').value || '').toLowerCase();
+  const filteredSpecies = data.species.filter(s => s.name.toLowerCase().includes(sq) || (s.note||'').toLowerCase().includes(sq));
   document.getElementById('speciesCount').textContent = `${data.species.length}種`;
-  document.getElementById('speciesList').innerHTML = data.species.length
-    ? data.species.map(s => `
-      <div class="species-item">
-        <div>
-          <strong>${s.name}</strong>
-          ${s.note ? `<span class="muted"> — ${s.note}</span>` : ''}
-        </div>
-        <button class="danger small" onclick="deleteSpecies('${s.id}')">削除</button>
-      </div>
-    `).join('')
-    : '<div class="muted">まだ品種が登録されていません。上のフォームから追加してください。</div>';
+  document.getElementById('speciesList').innerHTML = filteredSpecies.length
+    ? filteredSpecies.map(s => {
+        const cnt = data.tanks.filter(t => t.species === s.name);
+        const total = cnt.reduce((a, t) => a + t.male + t.female, 0);
+        return `<div class="species-item">
+          <div><strong>${s.name}</strong> <span class="badge">${cnt.length}容器 / ${total}匹</span><div class="muted">${s.note||''}</div></div>
+          <div style="display:flex; gap:6px;">
+            <button class="secondary small write-btn" onclick="editSpecies('${s.id}')">編集</button>
+            <button class="danger small write-btn" onclick="deleteSpecies('${s.id}')">削除</button>
+          </div>
+        </div>`;
+      }).join('')
+    : '<div class="muted">該当する品種はありません。</div>';
 
-  // 本日のサマリー＆一括ボタン状態
-  const fedCount = data.tanks.filter(t => !t.winterStop && isFedToday(t)).length;
-  const unfedCount = data.tanks.filter(t => !t.winterStop && !isFedToday(t)).length;
-  const winterCount = data.tanks.filter(t => t.winterStop).length;
-  document.getElementById('todaySummary').textContent =
-    `本日状況：✅済 ${fedCount} ／ ⏳未 ${unfedCount} ／ ❄️停止 ${winterCount}`;
-
-  document.getElementById('selectedCount').textContent = `選択中: ${selectedIds.size}`;
-  document.querySelectorAll('.bulk-btn').forEach(btn => {
-    btn.disabled = selectedIds.size === 0;
+  // フィルタ＆ソート
+  const q = (document.getElementById('searchTank').value || '').toLowerCase();
+  const fp = document.getElementById('filterPlace').value;
+  const fs = document.getElementById('filterStatus').value;
+  const sort = document.getElementById('sortOrder').value;
+  let list = data.tanks.filter(t => {
+    const matchQ = !q || t.name.toLowerCase().includes(q) || t.species.toLowerCase().includes(q) || (t.memo||'').toLowerCase().includes(q);
+    const matchP = fp === 'all' || t.place.includes(fp);
+    let matchS = true;
+    if (fs === 'unfed') matchS = !t.winterStop && !isFedToday(t);
+    if (fs === 'fed') matchS = !t.winterStop && isFedToday(t);
+    if (fs === 'winter') matchS = t.winterStop;
+    if (fs === 'alert') matchS = t.saltBath || (daysSince(t.lastWater) >= 7) || (t.temp !== '' && (Number(t.temp)<=10 || Number(t.temp)>=30));
+    return matchQ && matchP && matchS;
   });
+  if (sort === 'name') list.sort((a,b) => a.name.localeCompare(b.name,'ja'));
+  if (sort === 'count') list.sort((a,b) => (b.male+b.female) - (a.male+a.female));
+  if (sort === 'water') list.sort((a,b) => (a.lastWater||'0').localeCompare(b.lastWater||'0'));
 
-  // 水槽カード一覧
-  const tl = document.getElementById('tankList');
-  if (data.tanks.length === 0) {
-    tl.innerHTML = '<div class="card muted" style="text-align:center;">まだ容器が登録されていません。上のフォームから追加できます。</div>';
-  } else {
-    tl.innerHTML = data.tanks.map(t => {
-      const cardCls = t.winterStop ? 'winter-card' : (isFedToday(t) ? 'fed-card' : 'unfed-card');
-      const isSelected = selectedIds.has(t.id);
-      return `
-      <div class="card ${cardCls} ${isSelected ? 'selected-card' : ''}">
-        <h2>
-          <label class="tank-title">
-            <input type="checkbox" ${isSelected ? 'checked' : ''} onchange="toggleSelect('${t.id}')">
-            <span>${t.name}</span>
-          </label>
-          <span>
-            ${getStatusBadge(t)}
-            <span class="badge ${t.place.includes('屋外') ? 'outdoor' : ''}">${t.place}</span>
-          </span>
-        </h2>
-        <div><strong>品種：</strong>${t.species}</div>
-        <div class="tank-stats">
-          <span>♂ オス: ${t.male}</span>
-          <span>♀ メス: ${t.female}</span>
-          <span>合計: ${t.male + t.female}匹</span>
-        </div>
-        ${t.memo ? `<div class="muted">📝 ${t.memo}</div>` : ''}
-        <div class="muted" style="margin-top:6px;">
-          最終エサ: ${t.lastFeed || '未記録'} ／ 最終水換え: ${t.lastWater || '未記録'}
-        </div>
-        <div class="actions">
-          <button class="accent small" onclick="recordAction('${t.id}', 'feed')" ${t.winterStop ? 'disabled' : ''}>
-            ${t.winterStop ? '餌停止中' : 'エサやり'}
-          </button>
-          <button class="small" onclick="recordAction('${t.id}', 'water')">水換え</button>
-          <button class="secondary small" onclick="recordAction('${t.id}', 'egg')">産卵メモ</button>
-          <button class="${t.winterStop ? 'secondary' : 'winter'} small" onclick="toggleWinter('${t.id}')">
-            ${t.winterStop ? '停止を解除' : '❄️ 冬季餌停止'}
-          </button>
-          <button class="danger small" onclick="deleteTank('${t.id}')">削除</button>
-        </div>
+  // サマリー
+  const activeTanks = data.tanks.filter(t => !t.winterStop);
+  const fedCnt = activeTanks.filter(t => isFedToday(t)).length;
+  const pct = activeTanks.length ? Math.round((fedCnt / activeTanks.length) * 100) : 100;
+  document.getElementById('todaySummary').textContent =
+    `給餌達成 ${pct}%（済${fedCnt}/${activeTanks.length}）｜ ❄️停止${data.tanks.filter(t=>t.winterStop).length}`;
+  document.getElementById('feedProgress').style.width = `${pct}%`;
+  document.getElementById('selectedCount').textContent = `選択: ${selectedIds.size}`;
+  document.querySelectorAll('.bulk-btn').forEach(b => b.disabled = selectedIds.size === 0 || data.settings.readOnly);
+
+  // 容器カード
+  document.getElementById('tankList').innerHTML = list.length ? list.map(t => {
+    const placeCls = t.place.includes('屋外') ? 'outdoor' : (t.place.includes('倉庫') ? 'warehouse' : '');
+    const cardCls = t.saltBath ? 'alert-card' : (t.winterStop ? 'winter-card' : (isFedToday(t) ? 'fed-card' : 'unfed-card'));
+    const amDone = t.fedAmDate === todayKey();
+    const pmDone = t.fedPmDate === todayKey();
+    const wd = daysSince(t.lastWater);
+    return `<div class="card ${cardCls} ${selectedIds.has(t.id)?'selected-card':''}">
+      <h2>
+        <label class="tank-title"><input type="checkbox" ${selectedIds.has(t.id)?'checked':''} onchange="toggleSelect('${t.id}')"><span>${t.name}</span></label>
+        <span>${getStatusBadge(t)} <span class="badge ${placeCls}">${t.place}</span></span>
+      </h2>
+      <div style="margin-bottom:4px;"><strong>${t.species}</strong> ${getAlertTags(t)}</div>
+      <div class="tank-stats">
+        <span class="counter-box">♂ ${t.male} <button class="secondary small write-btn" onclick="changeCount('${t.id}','male',-1)">-</button><button class="secondary small write-btn" onclick="changeCount('${t.id}','male',1)">+</button></span>
+        <span class="counter-box">♀ ${t.female} <button class="secondary small write-btn" onclick="changeCount('${t.id}','female',-1)">-</button><button class="secondary small write-btn" onclick="changeCount('${t.id}','female',1)">+</button></span>
+        <span>計 <strong>${t.male+t.female}</strong>匹</span>
+        <span>🥚 ${t.eggCount||0}</span>
+        ${t.temp ? `<span>🌡️ ${t.temp}℃</span>` : ''}
       </div>
-      `;
-    }).join('');
-  }
+      <div class="muted">
+        最終水換え: ${t.lastWater||'未'}${wd!==null?`(${wd}日前)`:''} ／ 餌: ${t.feedType||'-'} ／ ライト: ${t.light||'-'}
+      </div>
+      ${t.memo ? `<div class="muted">📝 ${t.memo}</div>` : ''}
+      <div class="actions">
+        <button class="${amDone?'secondary':'accent'} small write-btn" onclick="recordAction('${t.id}','am')" ${t.winterStop?'disabled':''}>${amDone?'朝済':'朝エサ'}</button>
+        <button class="${pmDone?'secondary':'accent'} small write-btn" onclick="recordAction('${t.id}','pm')" ${t.winterStop?'disabled':''}>${pmDone?'夕済':'夕エサ'}</button>
+        <button class="small write-btn" onclick="recordAction('${t.id}','water')">水換え</button>
+        <button class="secondary small write-btn" onclick="recordAction('${t.id}','addwater')">足し水</button>
+        <button class="secondary small write-btn" onclick="recordAction('${t.id}','egg')">+採卵</button>
+        <button class="${t.winterStop?'secondary':'winter'} small write-btn" onclick="toggleFlag('${t.id}','winterStop')">${t.winterStop?'停止解除':'❄️停止'}</button>
+        <button class="${t.saltBath?'danger':'secondary'} small write-btn" onclick="toggleFlag('${t.id}','saltBath')">塩浴</button>
+        <button class="${t.isFry?'warn':'secondary'} small write-btn" onclick="toggleFlag('${t.id}','isFry')">稚魚</button>
+        <button class="secondary small write-btn" onclick="editTank('${t.id}')">編集</button>
+        <button class="secondary small write-btn" onclick="duplicateTank('${t.id}')">複製</button>
+        <button class="danger small write-btn" onclick="deleteTank('${t.id}')">削除</button>
+      </div>
+    </div>`;
+  }).join('') : '<div class="card muted" style="text-align:center;">該当する容器がありません。</div>';
 
-  // 自動生成一覧表
+  // 自動表
   document.getElementById('tableCount').textContent = `${data.tanks.length}容器`;
-  const at = document.getElementById('autoTable');
-  if (data.tanks.length === 0) {
-    at.innerHTML = '<div class="muted">容器を登録すると、ここに一覧表が自動で作成されます。</div>';
+  if (!data.tanks.length) {
+    document.getElementById('autoTable').innerHTML = '<div class="muted">容器を登録すると自動で一覧表が作られます。</div>';
+    document.getElementById('summaryTable').innerHTML = '';
   } else {
-    const totalM = data.tanks.reduce((a, t) => a + t.male, 0);
-    const totalF = data.tanks.reduce((a, t) => a + t.female, 0);
-    at.innerHTML = `
-      <table>
-        <thead>
-          <tr>
-            <th>容器名</th>
-            <th>場所</th>
-            <th>品種</th>
-            <th>♂</th>
-            <th>♀</th>
-            <th>計</th>
-            <th>エサ状況</th>
-            <th>最終エサ</th>
-            <th>最終水換え</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${data.tanks.map(t => `
-            <tr>
-              <td><strong>${t.name}</strong></td>
-              <td>${t.place}</td>
-              <td>${t.species}</td>
-              <td>${t.male}</td>
-              <td>${t.female}</td>
-              <td>${t.male + t.female}</td>
-              <td>${getStatusBadge(t)}</td>
-              <td>${t.lastFeed || '-'}</td>
-              <td>${t.lastWater || '-'}</td>
-            </tr>
-          `).join('')}
-        </tbody>
-        <tfoot>
-          <tr style="background:#f8fafc; font-weight:bold;">
-            <td colspan="3">合計</td>
-            <td>${totalM}</td>
-            <td>${totalF}</td>
-            <td>${totalM + totalF}</td>
-            <td colspan="3"></td>
-          </tr>
-        </tfoot>
-      </table>
-    `;
+    const tM = data.tanks.reduce((a,t)=>a+t.male,0);
+    const tF = data.tanks.reduce((a,t)=>a+t.female,0);
+    const tE = data.tanks.reduce((a,t)=>a+(t.eggCount||0),0);
+    document.getElementById('autoTable').innerHTML = `<table>
+      <thead><tr><th>容器名</th><th>場所</th><th>品種</th><th>♂</th><th>♀</th><th>計</th><th>卵</th><th>水温</th><th>状態</th><th>最終水換え</th></tr></thead>
+      <tbody>${data.tanks.map(t=>`<tr>
+        <td><strong>${t.name}</strong></td><td>${t.place}</td><td>${t.species}</td>
+        <td>${t.male}</td><td>${t.female}</td><td>${t.male+t.female}</td><td>${t.eggCount||0}</td>
+        <td>${t.temp||'-'}</td><td>${getStatusBadge(t)}</td><td>${t.lastWater||'-'}</td>
+      </tr>`).join('')}</tbody>
+      <tfoot><tr style="font-weight:bold;"><td colspan="3">総合計</td><td>${tM}</td><td>${tF}</td><td>${tM+tF}</td><td>${tE}</td><td colspan="3"></td></tr></tfoot>
+    </table>`;
+
+    const byPlace = {};
+    data.tanks.forEach(t => { byPlace[t.place] = (byPlace[t.place]||0) + t.male + t.female; });
+    document.getElementById('summaryTable').innerHTML = `<table>
+      <thead><tr><th>場所</th><th>合計匹数</th></tr></thead>
+      <tbody>${Object.entries(byPlace).map(([k,v])=>`<tr><td>${k}</td><td>${v}匹</td></tr>`).join('')}</tbody>
+    </table>`;
   }
 
-  // ログ一覧
-  const ll = document.getElementById('logList');
-  ll.innerHTML = data.logs.length
-    ? data.logs.map(l => `<div class="log-item"><span class="muted">${l.time}</span> — ${l.text}</div>`).join('')
-    : '<div class="muted">まだ記録がありません。</div>';
+  // ログ
+  const lq = (document.getElementById('searchLog').value || '').toLowerCase();
+  const filteredLogs = data.logs.filter(l => l.text.toLowerCase().includes(lq) || l.time.includes(lq));
+  document.getElementById('logList').innerHTML = filteredLogs.length
+    ? filteredLogs.map(l => `<div class="log-item"><span class="muted">${l.time}</span> — ${l.text}</div>`).join('')
+    : '<div class="muted">ログがありません。</div>';
+}
+
+function addManualLog() {
+  if (!guardWrite()) return;
+  const txt = document.getElementById('manualLog').value.trim();
+  if (!txt) return;
+  addLog(`📝 ${txt}`);
+  document.getElementById('manualLog').value = '';
+  save();
+}
+
+function clearLogs() {
+  if (!guardWrite()) return;
+  if (!confirm('ログをすべて消去しますか？')) return;
+  data.logs = [];
+  save();
+}
+
+function copyTableText() {
+  const lines = data.tanks.map(t => `${t.name}\t${t.place}\t${t.species}\t♂${t.male}/♀${t.female}\t${t.winterStop?'冬季停止':(isFedToday(t)?'エサ済':'未エサ')}`);
+  navigator.clipboard.writeText(lines.join('\n')).then(() => toast('一覧をコピーしました'));
+}
+
+function exportCSV() {
+  const header = '容器名,場所,品種,オス,メス,合計,卵,水温,冬季停止,最終エサ,最終水換え\n';
+  const rows = data.tanks.map(t => `"${t.name}","${t.place}","${t.species}",${t.male},${t.female},${t.male+t.female},${t.eggCount||0},"${t.temp||''}",${t.winterStop?'ON':'OFF'},"${t.lastFeed||''}","${t.lastWater||''}"`).join('\n');
+  const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `medaka_list_${todayKey().replace(/\//g,'-')}.csv`;
+  a.click();
 }
 
 function exportData() {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'medaka_backup.json';
+  a.download = `medaka_backup_${todayKey().replace(/\//g,'-')}.json`;
   a.click();
+  toast('バックアップを書き出しました');
 }
 
 function importData(e) {
@@ -659,20 +940,25 @@ function importData(e) {
       const parsed = JSON.parse(reader.result);
       if (parsed.species && parsed.tanks) {
         data = parsed;
+        if (!data.settings) data.settings = {};
         selectedIds.clear();
         save();
-        alert('バックアップを読み込みました！');
-      } else {
-        alert('ファイル形式が正しくありません');
-      }
-    } catch {
-      alert('読み込みに失敗しました');
-    }
+        toast('バックアップを読み込みました');
+      } else alert('形式が正しくありません');
+    } catch { alert('読み込みに失敗しました'); }
   };
   reader.readAsText(file);
 }
 
+function wipeAllData() {
+  if (prompt('本当に全データを消去しますか？消去するには「消去」と入力してください') !== '消去') return;
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+}
+
+// 起動時ロック確認
 renderAll();
+if (data.settings.pin) lockNow();
 </script>
 </body>
 </html>

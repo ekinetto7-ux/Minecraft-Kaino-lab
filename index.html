@@ -3,666 +3,580 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>高機能通信指令センター // 表示盤＆指令台</title>
+<title>メダカ管理ノート</title>
 <style>
   :root {
-    --bg: #07090d;
-    --board: #0b0f16;
-    --panel: #101620;
-    --border: #2a3547;
-    --text: #e6edf5;
-    --muted: #7f8fa6;
-    --accent: #38bdf8;
-    --red: #e11d48;
-    --yellow: #eab308;
-    --blue: #2563eb;
-    --green: #16a34a;
+    --bg: #f0f6f9;
+    --card: #ffffff;
+    --primary: #0077b6;
+    --primary-light: #e0f2fe;
+    --accent: #00a896;
+    --warn: #d97706;
+    --warn-bg: #fef3c7;
+    --ok: #15803d;
+    --ok-bg: #dcfce7;
+    --winter: #1d4ed8;
+    --winter-bg: #dbeafe;
+    --danger: #e63946;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #cbd5e1;
   }
-  body.mode-110 { --accent: #00d2ff; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  * { box-sizing: border-box; }
   body {
-    font-family: "Hiragino Kaku Gothic ProN", "Meiryo", "MS Gothic", sans-serif;
+    margin: 0;
+    font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
     background: var(--bg);
     color: var(--text);
-    font-size: 12px;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 8px;
+    padding-bottom: 40px;
   }
-
-  /* 最上部ヘッダー（表示盤上部の看板＋デジタル時計） */
-  .top-banner {
-    background: #000;
-    border: 2px solid #2c3542;
-    padding: 8px 16px;
+  header {
+    background: var(--primary);
+    color: #fff;
+    padding: 16px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  }
+  header h1 { margin: 0; font-size: 1.25rem; }
+  header p { margin: 4px 0 0; font-size: 0.8rem; opacity: 0.9; }
+  .tabs {
+    display: flex;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 12px 6px;
+    border: none;
+    background: transparent;
+    font-size: 0.85rem;
+    font-weight: bold;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+  }
+  .tab-btn.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+  }
+  .container {
+    max-width: 780px;
+    margin: 16px auto;
+    padding: 0 12px;
+  }
+  .section { display: none; }
+  .section.active { display: block; }
+  .card {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .card.winter-card {
+    border-left: 5px solid var(--winter);
+    background: #f8fbff;
+  }
+  .card.fed-card {
+    border-left: 5px solid var(--ok);
+  }
+  .card.unfed-card {
+    border-left: 5px solid var(--warn);
+  }
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 1rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
     flex-wrap: wrap;
   }
-  .banner-left { display: flex; align-items: center; gap: 12px; }
-  .emblem {
-    width: 34px; height: 24px;
-    background: linear-gradient(135deg, #ef4444, #f59e0b, #22c55e, #3b82f6);
-    border-radius: 3px;
-  }
-  .hq-name { font-size: 15px; font-weight: bold; letter-spacing: 0.08em; }
-  .hq-sub { font-size: 10px; color: var(--muted); letter-spacing: 0.12em; }
-  .digital-clock {
-    font-family: "Courier New", monospace;
-    font-size: 26px;
+  .badge {
+    font-size: 0.72rem;
+    padding: 3px 8px;
+    border-radius: 99px;
+    background: var(--primary-light);
+    color: var(--primary);
     font-weight: bold;
-    color: #fff;
-    letter-spacing: 0.1em;
-    background: #090b0f;
-    padding: 2px 12px;
-    border: 1px solid #333;
-  }
-  .mode-btns { display: flex; gap: 6px; }
-  button {
-    font-family: inherit;
-    font-size: 11px;
-    cursor: pointer;
-    background: #1a2230;
-    color: var(--text);
-    border: 1px solid #3b4a62;
-    padding: 5px 10px;
-    border-radius: 2px;
-  }
-  button:hover { border-color: var(--accent); }
-  button.active {
-    background: var(--accent);
-    color: #000;
-    font-weight: bold;
-    border-color: var(--accent);
-  }
-
-  /* 上段：壁面3面マルチ表示盤 */
-  .wall-board {
-    display: grid;
-    grid-template-columns: 1.15fr 1.2fr 1fr;
-    gap: 4px;
-    background: #000;
-    border: 3px solid #262f3d;
-    padding: 4px;
-  }
-  @media (max-width: 960px) { .wall-board { grid-template-columns: 1fr; } }
-  .monitor {
-    background: var(--board);
-    border: 1px solid #334155;
-    display: flex;
-    flex-direction: column;
-    min-height: 230px;
-  }
-  .mon-head {
-    background: #151c27;
-    border-bottom: 1px solid #2e3b4e;
-    padding: 4px 8px;
-    font-size: 11px;
-    font-weight: bold;
-    color: var(--accent);
-    display: flex;
-    justify-content: space-between;
-  }
-  .mon-body { padding: 6px; flex: 1; overflow-y: auto; }
-
-  /* 車両動態テーブル */
-  .avm-table { width: 100%; border-collapse: collapse; font-size: 11px; }
-  .avm-table th, .avm-table td {
-    border: 1px solid #222e40;
-    padding: 3px 5px;
-    text-align: center;
-  }
-  .avm-table th { background: #182230; color: var(--muted); font-weight: normal; }
-  .avm-table td.name-col { text-align: left; font-weight: bold; }
-  .st-chip {
     display: inline-block;
-    min-width: 48px;
-    padding: 1px 4px;
-    font-weight: bold;
-    color: #fff;
-    border-radius: 2px;
-    font-size: 10px;
   }
-  .st-待機 { background: var(--blue); }
-  .st-出動 { background: var(--red); }
-  .st-現着 { background: var(--yellow); color: #000; }
-  .st-搬送 { background: #9333ea; }
-  .st-帰署 { background: var(--green); }
-
-  /* 地図等検索装置（GIS風） */
-  .map-canvas {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    min-height: 205px;
-    background:
-      linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px),
-      radial-gradient(circle at 40% 50%, #1c2430 0%, #0e131b 100%);
-    background-size: 28px 28px;
-    border: 1px solid #2e3a4d;
-    overflow: hidden;
-  }
-  .road-h { position: absolute; left: 0; right: 0; height: 4px; background: #475569; }
-  .road-v { position: absolute; top: 0; bottom: 0; width: 4px; background: #475569; }
-  .map-label {
-    position: absolute;
-    font-size: 10px;
-    color: #cbd5e1;
-    background: rgba(0,0,0,0.65);
-    padding: 1px 4px;
-    border-radius: 2px;
-  }
-  .pin {
-    position: absolute;
-    width: 16px; height: 16px;
-    margin: -8px 0 0 -8px;
-    border-radius: 50%;
-    background: #ef4444;
-    border: 2px solid #fff;
-    box-shadow: 0 0 14px #ef4444;
-    animation: ping 1.2s infinite;
-    display: none;
-  }
-  @keyframes ping {
-    0% { transform: scale(1); opacity: 1; }
-    50% { transform: scale(1.35); opacity: 0.7; }
-    100% { transform: scale(1); opacity: 1; }
-  }
-  .map-legend {
-    position: absolute;
-    right: 6px; top: 6px;
-    background: rgba(0,0,0,0.8);
-    border: 1px solid #334155;
-    padding: 4px 6px;
-    font-size: 10px;
-    line-height: 1.5;
-  }
-
-  /* 集計盤＆気象情報 */
-  .stat-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 8px; }
-  .stat-table th, .stat-table td { border: 1px solid #222e40; padding: 4px 6px; text-align: center; }
-  .stat-table th { background: #182230; color: var(--muted); }
-  .stat-num { font-family: "Courier New", monospace; font-size: 14px; font-weight: bold; color: #facc15; }
-  .weather-box {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 4px;
-    background: #0d131d;
-    border: 1px solid #222e40;
-    padding: 6px;
-    text-align: center;
-  }
-  .w-lbl { font-size: 10px; color: var(--muted); }
-  .w-val { font-family: "Courier New", monospace; font-size: 13px; color: #38bdf8; font-weight: bold; }
-
-  /* 下段：指令台（デスク端末3面） */
-  .desk {
-    display: grid;
-    grid-template-columns: 1.15fr 1fr 1fr;
-    gap: 8px;
-    flex: 1;
-  }
-  @media (max-width: 960px) { .desk { grid-template-columns: 1fr; } }
-  .console {
-    background: var(--panel);
-    border: 1px solid var(--border);
+  .badge.outdoor { background: #dcfce7; color: #166534; }
+  .badge.status-ok { background: var(--ok-bg); color: var(--ok); }
+  .badge.status-warn { background: var(--warn-bg); color: var(--warn); }
+  .badge.status-winter { background: var(--winter-bg); color: var(--winter); }
+  .row {
     display: flex;
-    flex-direction: column;
-    min-height: 240px;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
   }
-  .con-head {
-    background: #1a2332;
-    border-bottom: 1px solid var(--border);
-    padding: 5px 8px;
-    font-size: 11px;
+  input, select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.9rem;
+  }
+  .col { flex: 1; min-width: 110px; }
+  button {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.85rem;
     font-weight: bold;
+    cursor: pointer;
+    background: var(--primary);
+    color: #fff;
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  button.secondary { background: #e2e8f0; color: var(--text); }
+  button.accent { background: var(--accent); }
+  button.winter { background: var(--winter); }
+  button.danger { background: var(--danger); }
+  button.small { padding: 5px 9px; font-size: 0.78rem; }
+  .tank-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin: 6px 0 8px;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .species-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #f1f5f9;
   }
-  .con-body { padding: 8px; flex: 1; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
-
-  /* 支援情報＋通報メモフォーム */
-  .caller-box {
-    background: #070a0f;
-    border: 1px solid #263345;
-    border-left: 3px solid var(--yellow);
-    padding: 6px 8px;
-    line-height: 1.5;
-    font-size: 11.5px;
+  .species-item:last-child { border-bottom: none; }
+  .log-item {
+    font-size: 0.85rem;
+    padding: 6px 0;
+    border-bottom: 1px dashed #e2e8f0;
   }
-  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-  input[type="text"], select, textarea {
+  .muted { color: var(--muted); font-size: 0.8rem; }
+  .table-wrap { overflow-x: auto; }
+  table {
     width: 100%;
-    background: #070a0f;
-    color: var(--text);
-    border: 1px solid #2e3e54;
-    padding: 5px 6px;
-    font-family: inherit;
-    font-size: 11.5px;
-    border-radius: 2px;
+    border-collapse: collapse;
+    font-size: 0.83rem;
   }
-  textarea { resize: vertical; min-height: 58px; line-height: 1.45; }
-  .btn-row { display: flex; flex-wrap: wrap; gap: 4px; }
-
-  /* 自動出動指定装置 */
-  .unit-select { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-  .u-chk {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background: #0b1018;
-    border: 1px solid #2b394d;
-    padding: 5px 6px;
-    cursor: pointer;
-    font-size: 11px;
+  th, td {
+    border: 1px solid var(--border);
+    padding: 7px 6px;
+    text-align: left;
+    white-space: nowrap;
   }
-  .u-chk input { accent-color: var(--accent); }
-  .dispatch-btn {
-    background: #b91c1c;
-    color: #fff;
-    border: 1px solid #f87171;
+  th {
+    background: #f1f5f9;
     font-weight: bold;
-    padding: 9px;
-    font-size: 12px;
-    margin-top: auto;
   }
-  .dispatch-btn:hover { background: #dc2626; }
-
-  /* 無線・指令履歴ログ */
-  .log-box {
-    background: #05070a;
-    border: 1px solid #263345;
-    padding: 6px;
-    flex: 1;
-    min-height: 160px;
-    overflow-y: auto;
-    font-family: "Courier New", "MS Gothic", monospace;
-    font-size: 11px;
-    line-height: 1.5;
+  .summary-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
   }
-  .log-t { color: var(--muted); margin-right: 6px; }
 </style>
 </head>
 <body>
 
-  <!-- 最上部看板＋時計 -->
-  <div class="top-banner">
-    <div class="banner-left">
-      <div class="emblem"></div>
-      <div>
-        <div class="hq-name" id="hqName">君津地域消防本部 高機能消防指令センター</div>
-        <div class="hq-sub" id="hqSub">KIMITSU FIRE DEPT. Command and Control Center</div>
+<header>
+  <h1>🐟 メダカ管理ノート</h1>
+  <p>データはこのブラウザに自動保存されます</p>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('tanks', this)">水槽・容器</button>
+  <button class="tab-btn" onclick="switchTab('table', this)">一覧表</button>
+  <button class="tab-btn" onclick="switchTab('species', this)">品種登録</button>
+  <button class="tab-btn" onclick="switchTab('logs', this)">記録・設定</button>
+</div>
+
+<div class="container">
+  <!-- 水槽・容器タブ -->
+  <div id="tanks" class="section active">
+    <div class="card">
+      <h2>＋ 容器・水槽を追加</h2>
+      <div class="row">
+        <div class="col"><input id="tName" placeholder="例：屋内水槽1、NVボックス"></div>
+        <div class="col">
+          <select id="tPlace">
+            <option value="屋内">屋内</option>
+            <option value="屋外（ウッドデッキ）">屋外（ウッドデッキ）</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col"><select id="tSpecies"></select></div>
+        <div class="col"><input id="tMale" type="number" min="0" value="0" placeholder="オス匹数"></div>
+        <div class="col"><input id="tFemale" type="number" min="0" value="0" placeholder="メス匹数"></div>
+      </div>
+      <div class="row">
+        <input id="tMemo" placeholder="メモ（例：ライト 07:00〜22:00、水温など）">
+      </div>
+      <button onclick="addTank()">容器を登録</button>
+      <p class="muted" id="speciesHint" style="margin:8px 0 0;"></p>
+    </div>
+
+    <div class="card" style="padding:10px 14px;">
+      <div class="summary-bar" style="margin-bottom:0;">
+        <div id="todaySummary" class="muted" style="font-weight:bold;"></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="winter small" onclick="setAllWinter(true)">全容器を冬季餌停止</button>
+          <button class="secondary small" onclick="setAllWinter(false)">全容器の停止を解除</button>
+        </div>
       </div>
     </div>
-    <div class="digital-clock" id="clock">00:00:00</div>
-    <div class="mode-btns">
-      <button id="btn119" class="active" onclick="switchMode('119')">119 消防指令</button>
-      <button id="btn110" onclick="switchMode('110')">110 警察指令</button>
-      <button onclick="receiveCall()">＋ 新規入電</button>
+
+    <div id="tankList"></div>
+  </div>
+
+  <!-- 一覧表タブ -->
+  <div id="table" class="section">
+    <div class="card">
+      <h2>自動生成・管理一覧表 <span class="badge" id="tableCount">0容器</span></h2>
+      <div class="table-wrap" id="autoTable"></div>
     </div>
   </div>
 
-  <!-- 上段：3面マルチ表示盤 -->
-  <div class="wall-board">
-    <div class="monitor">
-      <div class="mon-head">
-        <span>表示盤（車両動態一覧）</span>
-        <span>稼働監視中</span>
+  <!-- 品種登録タブ -->
+  <div id="species" class="section">
+    <div class="card">
+      <h2>＋ 新しい品種を登録</h2>
+      <div class="row">
+        <div class="col"><input id="sName" placeholder="品種名（例：白メダカ、オロチ）"></div>
+        <div class="col"><input id="sNote" placeholder="特徴メモ（例：ヒレ長、体外光など）"></div>
       </div>
-      <div class="mon-body">
-        <table class="avm-table">
-          <thead>
-            <tr><th>隊名・車両</th><th>動態</th><th>出動先</th><th>操作</th></tr>
-          </thead>
-          <tbody id="avmBody"></tbody>
-        </table>
-      </div>
+      <button onclick="addSpecies()">品種を追加</button>
     </div>
-
-    <div class="monitor">
-      <div class="mon-head">
-        <span>地図等検索装置（GIS表示）</span>
-        <span id="mapTarget">対象：管内全域</span>
-      </div>
-      <div class="mon-body" style="padding:4px;">
-        <div class="map-canvas">
-          <div class="road-h" style="top:38%;"></div>
-          <div class="road-h" style="top:70%;"></div>
-          <div class="road-v" style="left:28%;"></div>
-          <div class="road-v" style="left:62%;"></div>
-          <span class="map-label" style="left:22%; top:26%;">木更津</span>
-          <span class="map-label" style="left:56%; top:31%;">君津</span>
-          <span class="map-label" style="left:48%; top:62%;">大井戸</span>
-          <span class="map-label" style="left:16%; top:66%;">富津</span>
-          <div class="pin" id="mapPin"></div>
-          <div class="map-legend">
-            <div>■ 赤点滅：入電地点</div>
-            <div>━ 実線：主要幹線/国道</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="monitor">
-      <div class="mon-head">
-        <span>災害件数・気象表示盤</span>
-        <span>本日累計</span>
-      </div>
-      <div class="mon-body">
-        <table class="stat-table">
-          <thead><tr><th>種別</th><th>本日</th><th>対応中</th></tr></thead>
-          <tbody id="statBody"></tbody>
-        </table>
-        <div class="weather-box">
-          <div><div class="w-lbl">風向</div><div class="w-val">北西</div></div>
-          <div><div class="w-lbl">風速</div><div class="w-val">3.2 m/s</div></div>
-          <div><div class="w-lbl">気温</div><div class="w-val">8.4 ℃</div></div>
-        </div>
-      </div>
+    <div class="card">
+      <h2>登録済みの品種一覧 <span class="badge" id="speciesCount">0種</span></h2>
+      <div id="speciesList"></div>
     </div>
   </div>
 
-  <!-- 下段：指令台（3端末） -->
-  <div class="desk">
-    <!-- 左：通報受付＆内容メモ -->
-    <div class="console">
-      <div class="con-head">
-        <span>支援情報表示装置（通報受付・内容メモ）</span>
-        <span id="incId">待機中</span>
-      </div>
-      <div class="con-body">
-        <div class="caller-box" id="callerVoice">
-          右上の「＋ 新規入電」を押すと通報が着信します。聞き取った内容を下のメモに記録してから出動指令を出してください。
-        </div>
-        <div class="form-row">
-          <select id="memoCat"></select>
-          <input type="text" id="memoLoc" placeholder="発生場所・目標物（例：君津市大井戸）">
-        </div>
-        <textarea id="memoText" placeholder="聴取メモ（状況・負傷者・逃げ遅れ・逃走車両など）を入力…"></textarea>
-        <div class="btn-row">
-          <button onclick="saveMemo()">メモ確定（事案登録）</button>
-          <button onclick="setCallState('現場活動中')">現場活動中</button>
-          <button onclick="setCallState('事案終了')">事案終了</button>
-        </div>
-      </div>
+  <!-- 記録・設定タブ -->
+  <div id="logs" class="section">
+    <div class="card">
+      <h2>最近の世話ログ</h2>
+      <div id="logList"></div>
     </div>
-
-    <!-- 中央：自動出動指定装置 -->
-    <div class="console">
-      <div class="con-head">
-        <span>自動出動指定装置（編成選択）</span>
-        <span style="color:var(--yellow);">推奨自動チェック</span>
-      </div>
-      <div class="con-body">
-        <div class="unit-select" id="unitSelect"></div>
-        <button class="dispatch-btn" onclick="dispatchSelected()">出動指令発令（一斉通報）</button>
-      </div>
-    </div>
-
-    <!-- 右：無線・指令履歴ログ -->
-    <div class="console">
-      <div class="con-head">
-        <span>指令台・無線交信ログ（自動保存）</span>
-        <button style="padding:1px 6px; font-size:10px;" onclick="clearLogs()">消去</button>
-      </div>
-      <div class="con-body">
-        <div class="log-box" id="logBox"></div>
+    <div class="card">
+      <h2>データバックアップ</h2>
+      <p class="muted">機種変更やデータ消去に備えて保存できます。</p>
+      <div class="actions">
+        <button class="secondary" onclick="exportData()">JSONで書き出し</button>
+        <button class="secondary" onclick="document.getElementById('importFile').click()">JSONを読み込み</button>
+        <input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)">
       </div>
     </div>
   </div>
+</div>
 
 <script>
-const LOG_KEY = 'real_cad_logs_v2';
+const STORAGE_KEY = 'medaka_manager_v2';
 
-const UNITS = {
-  '119': [
-    { id: 'CMD1', name: '君津指揮1' },
-    { id: 'PMP1', name: '君津ポンプ1' },
-    { id: 'PMP2', name: '木更津ポンプ2' },
-    { id: 'RSC1', name: '君津救助1' },
-    { id: 'LDR1', name: '君津はしご1' },
-    { id: 'AMB1', name: '君津救急1' },
-    { id: 'AMB2', name: '富津救急1' }
-  ],
-  '110': [
-    { id: 'KMT1', name: '君津1号（210クラウン）' },
-    { id: 'KSB4', name: '機捜101（B4レガシー）' },
-    { id: 'KT04', name: '交機204（覆面）' },
-    { id: 'KBN1', name: '君津駅前交番' },
-    { id: 'AIR1', name: '県警航空隊 かとり' }
-  ]
+let data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+  species: [],
+  tanks: [],
+  logs: []
 };
 
-const INCIDENTS = {
-  '119': [
-    { cat: '火災', type: '建物火災（中高層）', loc: '君津市中央 マンション7階', x: 60, y: 36, voice: '通報者「7階のベランダから真っ黒な煙と炎が見えます！人が中にいるかもしれません！」', rec: ['CMD1','PMP1','LDR1','RSC1','AMB1'] },
-    { cat: '救急', type: '急病人（意識なし）', loc: '木更津市 駅西口ロータリー', x: 28, y: 38, voice: '通報者「60代くらいの男性が突然倒れて、呼びかけても反応がありません。周りの人が胸を押しています！」', rec: ['AMB1','AMB2'] },
-    { cat: '救助', type: '交通事故（閉じ込め）', loc: '富津市 国道交差点', x: 24, y: 70, voice: '通報者「車同士がぶつかって、運転席のドアが開きません！中の人が出られないみたいです！」', rec: ['RSC1','PMP1','AMB1'] },
-    { cat: '火災', type: '枯草火災', loc: '君津市大井戸 空き地', x: 56, y: 68, voice: '通報者「空き地の枯れ草が燃えていて、風で近くの物置に燃え移りそうです！」', rec: ['PMP1','PMP2','CMD1'] }
-  ],
-  '110': [
-    { cat: '追跡', type: '職質逃走車両', loc: '君津市大井戸 県道沿い', x: 58, y: 68, voice: '現場警察官「白色セダンが職質を振り切り、木更津方面へ猛スピードで逃走中！」', rec: ['KMT1','KT04','AIR1'] },
-    { cat: '警ら', type: '不審者情報', loc: 'JR君津駅 北口', x: 62, y: 35, voice: '通報者「駅のホーム近くで男が大声を出していて怖いです。早く来てください！」', rec: ['KMT1','KBN1'] },
-    { cat: '捜査', type: '車両盗難・手配', loc: '木更津市 商業施設駐車場', x: 26, y: 34, voice: '通報者「止めていた車が盗まれました！黒のワンボックスが国道の方へ逃げました！」', rec: ['KSB4','KMT1'] }
-  ]
-};
-
-let mode = '119';
-let seq = 1;
-let unitState = [];
-let currentCall = null;
-let stats = {};
-let logs = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
-
-function updateClock() {
-  document.getElementById('clock').textContent = new Date().toTimeString().slice(0, 8);
-}
-setInterval(updateClock, 1000);
-updateClock();
-
-function addLog(msg) {
-  const t = new Date().toTimeString().slice(0, 8);
-  logs.push({ t, msg });
-  if (logs.length > 150) logs.shift();
-  localStorage.setItem(LOG_KEY, JSON.stringify(logs));
-  renderLogs();
-}
-
-function renderLogs() {
-  const box = document.getElementById('logBox');
-  box.innerHTML = logs.map(l => `<div><span class="log-t">[${l.t}]</span>${l.msg}</div>`).join('');
-  box.scrollTop = box.scrollHeight;
-}
-
-function clearLogs() {
-  logs = [];
-  localStorage.removeItem(LOG_KEY);
-  addLog('【システム】交信ログを初期化しました。');
-}
-
-function switchMode(m) {
-  mode = m;
-  document.body.classList.toggle('mode-110', m === '110');
-  document.getElementById('btn119').classList.toggle('active', m === '119');
-  document.getElementById('btn110').classList.toggle('active', m === '110');
-  document.getElementById('hqName').textContent = m === '119'
-    ? '君津地域消防本部 高機能消防指令センター'
-    : '千葉県警察 110番 通信指令センター';
-  document.getElementById('hqSub').textContent = m === '119'
-    ? 'KIMITSU FIRE DEPT. Command and Control Center'
-    : 'CHIBA PREF. POLICE Command and Control Center';
-
-  unitState = UNITS[m].map(u => ({ ...u, status: '待機', loc: '-' }));
-  stats = m === '119'
-    ? { 火災: { total: 0, act: 0 }, 救急: { total: 0, act: 0 }, 救助: { total: 0, act: 0 } }
-    : { 追跡: { total: 0, act: 0 }, 警ら: { total: 0, act: 0 }, 捜査: { total: 0, act: 0 } };
-
-  const catSel = document.getElementById('memoCat');
-  catSel.innerHTML = Object.keys(stats).map(k => `<option value="${k}">${k}</option>`).join('');
-
-  currentCall = null;
-  document.getElementById('mapPin').style.display = 'none';
-  document.getElementById('incId').textContent = '待機中';
-  document.getElementById('memoLoc').value = '';
-  document.getElementById('memoText').value = '';
-  document.getElementById('callerVoice').textContent =
-    '右上の「＋ 新規入電」を押すと通報が着信します。聞き取った内容をメモに記録してから出動指令を出してください。';
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   renderAll();
-  addLog(`【回線切替】${m}番 指令モードへ移行しました。`);
 }
 
-function receiveCall() {
-  const list = INCIDENTS[mode];
-  const tpl = list[Math.floor(Math.random() * list.length)];
-  const id = (mode === '119' ? 'F-' : 'P-') + String(seq++).padStart(3, '0');
-  currentCall = { ...tpl, id, memoSaved: false };
-  stats[tpl.cat].total += 1;
-  stats[tpl.cat].act += 1;
-
-  document.getElementById('incId').textContent = id;
-  document.getElementById('mapTarget').textContent = `対象：${tpl.loc}`;
-  document.getElementById('callerVoice').innerHTML = `<strong>【入電音声】</strong> ${tpl.voice}`;
-  document.getElementById('memoCat').value = tpl.cat;
-  document.getElementById('memoLoc').value = '';
-  document.getElementById('memoText').value = '';
-
-  const pin = document.getElementById('mapPin');
-  pin.style.left = tpl.x + '%';
-  pin.style.top = tpl.y + '%';
-  pin.style.display = 'block';
-
-  renderUnitSelect(tpl.rec);
-  renderStats();
-  addLog(`【入電 ${id}】${m}番着信。場所・状況の聴取メモを入力してください。`);
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;
 }
 
-function saveMemo() {
-  const loc = document.getElementById('memoLoc').value.trim();
-  const txt = document.getElementById('memoText').value.trim();
-  const cat = document.getElementById('memoCat').value;
-  if (!loc && !txt) {
-    alert('場所または聴取メモを入力してください。');
-    return;
+function nowStr() {
+  const d = new Date();
+  return `${todayKey()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+function isFedToday(tank) {
+  return tank.lastFeed && tank.lastFeed.startsWith(todayKey());
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function addSpecies() {
+  const name = document.getElementById('sName').value.trim();
+  const note = document.getElementById('sNote').value.trim();
+  if (!name) return alert('品種名を入力してください');
+  data.species.push({ id: 's_' + Date.now(), name, note });
+  document.getElementById('sName').value = '';
+  document.getElementById('sNote').value = '';
+  save();
+}
+
+function deleteSpecies(id) {
+  if (!confirm('この品種を一覧から削除しますか？')) return;
+  data.species = data.species.filter(s => s.id !== id);
+  save();
+}
+
+function addTank() {
+  const name = document.getElementById('tName').value.trim();
+  if (!name) return alert('容器名を入力してください');
+  const tank = {
+    id: 't_' + Date.now(),
+    name,
+    place: document.getElementById('tPlace').value,
+    species: document.getElementById('tSpecies').value || '未設定',
+    male: Number(document.getElementById('tMale').value) || 0,
+    female: Number(document.getElementById('tFemale').value) || 0,
+    memo: document.getElementById('tMemo').value.trim(),
+    lastFeed: '',
+    lastWater: '',
+    winterStop: false
+  };
+  data.tanks.push(tank);
+  document.getElementById('tName').value = '';
+  document.getElementById('tMemo').value = '';
+  document.getElementById('tMale').value = 0;
+  document.getElementById('tFemale').value = 0;
+  addLog(`${tank.name}（${tank.species}）を登録`);
+  save();
+}
+
+function deleteTank(id) {
+  if (!confirm('この容器を削除しますか？')) return;
+  data.tanks = data.tanks.filter(t => t.id !== id);
+  save();
+}
+
+function toggleWinter(id) {
+  const tank = data.tanks.find(t => t.id === id);
+  if (!tank) return;
+  tank.winterStop = !tank.winterStop;
+  addLog(`${tank.name} を${tank.winterStop ? '冬季餌停止' : '通常給餌'}に変更`);
+  save();
+}
+
+function setAllWinter(state) {
+  if (data.tanks.length === 0) return;
+  data.tanks.forEach(t => t.winterStop = state);
+  addLog(`全容器を${state ? '冬季餌停止' : '通常給餌'}に一括変更`);
+  save();
+}
+
+function recordAction(id, type) {
+  const tank = data.tanks.find(t => t.id === id);
+  if (!tank) return;
+  const t = nowStr();
+  if (type === 'feed') {
+    if (tank.winterStop) return;
+    tank.lastFeed = t;
+    addLog(`${tank.name} にエサやり`);
+  } else if (type === 'water') {
+    tank.lastWater = t;
+    addLog(`${tank.name} を水換え・足し水`);
+  } else if (type === 'egg') {
+    addLog(`${tank.name} で産卵・採卵を確認`);
   }
-  if (!currentCall) {
-    const id = (mode === '119' ? 'F-' : 'P-') + String(seq++).padStart(3, '0');
-    currentCall = { id, cat, loc: loc || '場所未確定', note: txt, memoSaved: true };
-    stats[cat].total += 1;
-    stats[cat].act += 1;
-    document.getElementById('incId').textContent = id;
-    renderStats();
-  } else {
-    currentCall.loc = loc || currentCall.loc;
-    currentCall.note = txt;
-    currentCall.memoSaved = true;
-  }
-  document.getElementById('mapTarget').textContent = `対象：${currentCall.loc}`;
-  addLog(`【メモ確定 ${currentCall.id}】種別:${cat} / 場所:${currentCall.loc} / 内容:${txt}`);
+  save();
 }
 
-function dispatchSelected() {
-  const loc = document.getElementById('memoLoc').value.trim() || (currentCall ? currentCall.loc : '');
-  const txt = document.getElementById('memoText').value.trim();
-  if (!currentCall && !loc && !txt) {
-    alert('先に入電を受けるか、場所・メモを入力してください。');
-    return;
-  }
-  if (currentCall && !currentCall.memoSaved && (loc || txt)) {
-    saveMemo();
-  }
-  const checked = Array.from(document.querySelectorAll('#unitSelect input:checked')).map(el => el.value);
-  if (checked.length === 0) {
-    alert('出動させる部隊を1つ以上選択してください。');
-    return;
-  }
-  const targetLoc = currentCall ? currentCall.loc : loc;
-  const names = [];
-  unitState.forEach(u => {
-    if (checked.includes(u.id)) {
-      u.status = '出動';
-      u.loc = targetLoc;
-      names.push(u.name);
-    }
-  });
-  renderAVM();
-  addLog(`【出動指令】各局、${targetLoc} へ出動せよ → [${names.join('・')}]`);
+function addLog(text) {
+  data.logs.unshift({ time: nowStr(), text });
+  if (data.logs.length > 50) data.logs.pop();
 }
 
-function cycleUnitStatus(id) {
-  const order = mode === '119'
-    ? ['待機', '出動', '現着', '搬送', '帰署']
-    : ['待機', '出動', '現着', '帰署'];
-  const u = unitState.find(x => x.id === id);
-  if (!u) return;
-  const idx = (order.indexOf(u.status) + 1) % order.length;
-  u.status = order[idx];
-  if (u.status === '待機') u.loc = '-';
-  renderAVM();
-  addLog(`【動態更新】${u.name} → ${u.status}`);
-}
-
-function setCallState(state) {
-  if (!currentCall) return;
-  addLog(`【事案 ${currentCall.id}】${state}`);
-  if (state === '事案終了') {
-    if (stats[currentCall.cat] && stats[currentCall.cat].act > 0) {
-      stats[currentCall.cat].act -= 1;
-    }
-    unitState.forEach(u => {
-      if (u.loc === currentCall.loc) {
-        u.status = '待機';
-        u.loc = '-';
-      }
-    });
-    document.getElementById('mapPin').style.display = 'none';
-    document.getElementById('incId').textContent = '待機中';
-    document.getElementById('callerVoice').textContent = '事案終了。次の入電を待機中。';
-    currentCall = null;
-    renderAll();
-  }
-}
-
-function renderUnitSelect(rec = []) {
-  const box = document.getElementById('unitSelect');
-  box.innerHTML = unitState.map(u => {
-    const chk = rec.includes(u.id) ? 'checked' : '';
-    return `<label class="u-chk"><input type="checkbox" value="${u.id}" ${chk}><span>${u.name}</span></label>`;
-  }).join('');
-}
-
-function renderAVM() {
-  const body = document.getElementById('avmBody');
-  body.innerHTML = unitState.map(u => `
-    <tr>
-      <td class="name-col">${u.name}</td>
-      <td><span class="st-chip st-${u.status}">${u.status}</span></td>
-      <td>${u.loc}</td>
-      <td><button style="padding:1px 5px; font-size:10px;" onclick="cycleUnitStatus('${u.id}')">切替</button></td>
-    </tr>
-  `).join('');
-}
-
-function renderStats() {
-  const body = document.getElementById('statBody');
-  body.innerHTML = Object.entries(stats).map(([k, v]) => `
-    <tr><td>${k}</td><td class="stat-num">${v.total}</td><td class="stat-num">${v.act}</td></tr>
-  `).join('');
+function getStatusBadge(t) {
+  if (t.winterStop) return '<span class="badge status-winter">❄️ 冬季餌停止中</span>';
+  if (isFedToday(t)) return '<span class="badge status-ok">✅ 本日エサ済</span>';
+  return '<span class="badge status-warn">⏳ 未エサ</span>';
 }
 
 function renderAll() {
-  renderAVM();
-  renderStats();
-  renderUnitSelect([]);
-  renderLogs();
+  // 品種セレクトボックス
+  const sel = document.getElementById('tSpecies');
+  const hint = document.getElementById('speciesHint');
+  if (data.species.length === 0) {
+    sel.innerHTML = '<option value="未設定">品種未登録（先に品種登録へ）</option>';
+    hint.textContent = '※ まずは「品種登録」タブから飼育中の品種を追加するとここで選べます。';
+  } else {
+    sel.innerHTML = data.species.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
+    hint.textContent = '';
+  }
+
+  // 品種一覧
+  document.getElementById('speciesCount').textContent = `${data.species.length}種`;
+  document.getElementById('speciesList').innerHTML = data.species.length
+    ? data.species.map(s => `
+      <div class="species-item">
+        <div>
+          <strong>${s.name}</strong>
+          ${s.note ? `<span class="muted"> — ${s.note}</span>` : ''}
+        </div>
+        <button class="danger small" onclick="deleteSpecies('${s.id}')">削除</button>
+      </div>
+    `).join('')
+    : '<div class="muted">まだ品種が登録されていません。上のフォームから追加してください。</div>';
+
+  // 本日のサマリー
+  const fedCount = data.tanks.filter(t => !t.winterStop && isFedToday(t)).length;
+  const unfedCount = data.tanks.filter(t => !t.winterStop && !isFedToday(t)).length;
+  const winterCount = data.tanks.filter(t => t.winterStop).length;
+  document.getElementById('todaySummary').textContent =
+    `本日状況：✅済 ${fedCount} ／ ⏳未 ${unfedCount} ／ ❄️停止 ${winterCount}`;
+
+  // 水槽カード一覧
+  const tl = document.getElementById('tankList');
+  if (data.tanks.length === 0) {
+    tl.innerHTML = '<div class="card muted" style="text-align:center;">まだ容器が登録されていません。上のフォームから追加できます。</div>';
+  } else {
+    tl.innerHTML = data.tanks.map(t => {
+      const cardCls = t.winterStop ? 'winter-card' : (isFedToday(t) ? 'fed-card' : 'unfed-card');
+      return `
+      <div class="card ${cardCls}">
+        <h2>
+          <span>${t.name}</span>
+          <span>
+            ${getStatusBadge(t)}
+            <span class="badge ${t.place.includes('屋外') ? 'outdoor' : ''}">${t.place}</span>
+          </span>
+        </h2>
+        <div><strong>品種：</strong>${t.species}</div>
+        <div class="tank-stats">
+          <span>♂ オス: ${t.male}</span>
+          <span>♀ メス: ${t.female}</span>
+          <span>合計: ${t.male + t.female}匹</span>
+        </div>
+        ${t.memo ? `<div class="muted">📝 ${t.memo}</div>` : ''}
+        <div class="muted" style="margin-top:6px;">
+          最終エサ: ${t.lastFeed || '未記録'} ／ 最終水換え: ${t.lastWater || '未記録'}
+        </div>
+        <div class="actions">
+          <button class="accent small" onclick="recordAction('${t.id}', 'feed')" ${t.winterStop ? 'disabled' : ''}>
+            ${t.winterStop ? '餌停止中' : 'エサやり'}
+          </button>
+          <button class="small" onclick="recordAction('${t.id}', 'water')">水換え</button>
+          <button class="secondary small" onclick="recordAction('${t.id}', 'egg')">産卵メモ</button>
+          <button class="${t.winterStop ? 'secondary' : 'winter'} small" onclick="toggleWinter('${t.id}')">
+            ${t.winterStop ? '停止を解除' : '❄️ 冬季餌停止'}
+          </button>
+          <button class="danger small" onclick="deleteTank('${t.id}')">削除</button>
+        </div>
+      </div>
+      `;
+    }).join('');
+  }
+
+  // 自動生成一覧表
+  document.getElementById('tableCount').textContent = `${data.tanks.length}容器`;
+  const at = document.getElementById('autoTable');
+  if (data.tanks.length === 0) {
+    at.innerHTML = '<div class="muted">容器を登録すると、ここに一覧表が自動で作成されます。</div>';
+  } else {
+    const totalM = data.tanks.reduce((a, t) => a + t.male, 0);
+    const totalF = data.tanks.reduce((a, t) => a + t.female, 0);
+    at.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>容器名</th>
+            <th>場所</th>
+            <th>品種</th>
+            <th>♂</th>
+            <th>♀</th>
+            <th>計</th>
+            <th>エサ状況</th>
+            <th>最終エサ</th>
+            <th>最終水換え</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${data.tanks.map(t => `
+            <tr>
+              <td><strong>${t.name}</strong></td>
+              <td>${t.place}</td>
+              <td>${t.species}</td>
+              <td>${t.male}</td>
+              <td>${t.female}</td>
+              <td>${t.male + t.female}</td>
+              <td>${getStatusBadge(t)}</td>
+              <td>${t.lastFeed || '-'}</td>
+              <td>${t.lastWater || '-'}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+        <tfoot>
+          <tr style="background:#f8fafc; font-weight:bold;">
+            <td colspan="3">合計</td>
+            <td>${totalM}</td>
+            <td>${totalF}</td>
+            <td>${totalM + totalF}</td>
+            <td colspan="3"></td>
+          </tr>
+        </tfoot>
+      </table>
+    `;
+  }
+
+  // ログ一覧
+  const ll = document.getElementById('logList');
+  ll.innerHTML = data.logs.length
+    ? data.logs.map(l => `<div class="log-item"><span class="muted">${l.time}</span> — ${l.text}</div>`).join('')
+    : '<div class="muted">まだ記録がありません。</div>';
 }
 
-switchMode('119');
+function exportData() {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'medaka_backup.json';
+  a.click();
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (parsed.species && parsed.tanks) {
+        data = parsed;
+        save();
+        alert('バックアップを読み込みました！');
+      } else {
+        alert('ファイル形式が正しくありません');
+      }
+    } catch {
+      alert('読み込みに失敗しました');
+    }
+  };
+  reader.readAsText(file);
+}
+
+renderAll();
 </script>
 </body>
 </html>

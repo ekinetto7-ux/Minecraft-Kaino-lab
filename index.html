@@ -107,6 +107,29 @@
   }
   .tank-title { display: flex; align-items: center; gap: 8px; cursor: pointer; }
   .tank-title input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); }
+  .species-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: rgba(100,116,139,0.04);
+    margin-bottom: 8px;
+  }
+  .species-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    font-size: 0.82rem;
+    cursor: pointer;
+    user-select: none;
+  }
+  .species-chip input { width: auto; margin: 0; accent-color: var(--primary); }
   .badge {
     font-size: 0.72rem;
     padding: 3px 8px;
@@ -169,7 +192,6 @@
   }
   .progress { height: 8px; background: rgba(0,0,0,0.1); border-radius: 99px; overflow: hidden; margin-top: 6px; }
   .progress-fill { height: 100%; background: var(--ok); transition: width 0.2s; }
-  /* ロック画面 */
   #lockScreen {
     position: fixed; inset: 0; background: #0f172a; color: #fff;
     display: none; flex-direction: column; align-items: center; justify-content: center;
@@ -193,7 +215,6 @@
 </head>
 <body>
 
-<!-- 防犯ロック画面 -->
 <div id="lockScreen">
   <h2>🔒 セキュリティロック中</h2>
   <p class="muted" style="color:#cbd5e1;">パスコードを入力して解除してください</p>
@@ -240,13 +261,16 @@
           </select>
         </div>
       </div>
+
+      <label class="muted" style="display:block; margin-bottom:4px;">入れる魚・品種（複数選択OK）</label>
+      <div id="tSpeciesBox" class="species-picker"></div>
+
       <div class="row">
-        <div class="col"><select id="tSpecies"></select></div>
         <div class="col"><input id="tMale" type="number" min="0" value="0" placeholder="オス匹数"></div>
         <div class="col"><input id="tFemale" type="number" min="0" value="0" placeholder="メス匹数"></div>
+        <div class="col"><input id="tTemp" type="number" step="0.5" placeholder="水温℃"></div>
       </div>
       <div class="row">
-        <div class="col"><input id="tTemp" type="number" step="0.5" placeholder="水温℃"></div>
         <div class="col"><input id="tFeedType" placeholder="エサ（例：メダカプロス）"></div>
         <div class="col"><input id="tLight" placeholder="ライト（例：07:00-22:00）"></div>
       </div>
@@ -257,7 +281,6 @@
       <p class="muted" id="speciesHint" style="margin:6px 0 0;"></p>
     </div>
 
-    <!-- フィルタ＆検索 -->
     <div class="card" style="padding:10px 12px;">
       <div class="row" style="margin-bottom:0;">
         <div class="col"><input id="searchTank" placeholder="🔍 容器名・品種・メモで検索" oninput="renderAll()"></div>
@@ -289,7 +312,6 @@
       </div>
     </div>
 
-    <!-- サマリー＆一括操作 -->
     <div class="bulk-bar">
       <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; align-items:center;">
         <div id="todaySummary" style="font-size:0.82rem; font-weight:bold;"></div>
@@ -326,7 +348,7 @@
       <div class="table-wrap" id="autoTable"></div>
     </div>
     <div class="card">
-      <h2>品種別・場所別サマリー</h2>
+      <h2>場所別サマリー</h2>
       <div class="table-wrap" id="summaryTable"></div>
     </div>
   </div>
@@ -434,6 +456,20 @@ let failCount = 0;
 let lockUntil = 0;
 let lastActivity = Date.now();
 
+// 既存データ（文字列）も配列として扱えるように正規化
+function getTankSpeciesList(t) {
+  if (Array.isArray(t.speciesList) && t.speciesList.length) return t.speciesList;
+  if (typeof t.species === 'string' && t.species && t.species !== '未設定') {
+    return t.species.split('・').map(s => s.trim()).filter(Boolean);
+  }
+  return [];
+}
+
+function getTankSpeciesText(t) {
+  const arr = getTankSpeciesList(t);
+  return arr.length ? arr.join('・') : '未設定';
+}
+
 function toast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
@@ -485,7 +521,6 @@ function switchTab(id, btn) {
   btn.classList.add('active');
 }
 
-// セキュリティ系
 function lockNow() {
   if (!data.settings.pin) return;
   document.getElementById('lockScreen').style.display = 'flex';
@@ -557,7 +592,6 @@ function saveEnv() {
   save();
 }
 
-// 品種
 function addSpecies() {
   if (!guardWrite()) return;
   const name = document.getElementById('sName').value.trim();
@@ -590,16 +624,17 @@ function deleteSpecies(id) {
   save();
 }
 
-// 容器
 function addTank() {
   if (!guardWrite()) return;
   const name = document.getElementById('tName').value.trim();
   if (!name) return alert('容器名を入力してください');
+  const checkedSpecies = Array.from(document.querySelectorAll('input[name="tSpeciesCheck"]:checked')).map(el => el.value);
   const tank = {
     id: 't_' + Date.now(),
     name,
     place: document.getElementById('tPlace').value,
-    species: document.getElementById('tSpecies').value || '未設定',
+    speciesList: checkedSpecies,
+    species: checkedSpecies.length ? checkedSpecies.join('・') : '未設定',
     male: Number(document.getElementById('tMale').value) || 0,
     female: Number(document.getElementById('tFemale').value) || 0,
     temp: document.getElementById('tTemp').value,
@@ -608,13 +643,13 @@ function addTank() {
     memo: document.getElementById('tMemo').value.trim(),
     lastFeed: '', fedAmDate: '', fedPmDate: '',
     lastWater: '', lastAddWater: '', lastFilter: '',
-    winterStop: false, saltBath: false, isFry: false, hasEggs: false, eggCount: 0,
-    clarity: 'クリア', aeration: false
+    winterStop: false, saltBath: false, isFry: false, hasEggs: false, eggCount: 0
   };
   data.tanks.push(tank);
   ['tName','tTemp','tFeedType','tLight','tMemo'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('tMale').value = 0;
   document.getElementById('tFemale').value = 0;
+  document.querySelectorAll('input[name="tSpeciesCheck"]').forEach(el => el.checked = false);
   addLog(`${tank.name}（${tank.species}）を登録`);
   save();
   toast('容器を登録しました');
@@ -638,6 +673,12 @@ function editTank(id) {
   if (!t) return;
   const name = prompt('容器名', t.name);
   if (name !== null && name.trim()) t.name = name.trim();
+  const sp = prompt('品種（複数ある場合は「・」区切り）', getTankSpeciesText(t) === '未設定' ? '' : getTankSpeciesText(t));
+  if (sp !== null) {
+    const arr = sp.split(/[・,、]/).map(s => s.trim()).filter(Boolean);
+    t.speciesList = arr;
+    t.species = arr.length ? arr.join('・') : '未設定';
+  }
   const temp = prompt('水温℃（空欄可）', t.temp || '');
   if (temp !== null) t.temp = temp.trim();
   const memo = prompt('メモ', t.memo || '');
@@ -679,7 +720,6 @@ function recordAction(id, type) {
   if (type === 'pm') { if (t.winterStop) return; t.fedPmDate = todayKey(); t.lastFeed = now; addLog(`${t.name} 夕エサ`); }
   if (type === 'water') { t.lastWater = now; addLog(`${t.name} 水換え`); }
   if (type === 'addwater') { t.lastAddWater = now; addLog(`${t.name} 足し水`); }
-  if (type === 'filter') { t.lastFilter = now; addLog(`${t.name} フィルター掃除`); }
   if (type === 'egg') { t.eggCount = (t.eggCount || 0) + 1; t.hasEggs = true; addLog(`${t.name} 採卵(+1)`); }
   save();
 }
@@ -750,7 +790,6 @@ function renderAll() {
   document.getElementById('envHeader').textContent =
     `${data.settings.weather} ${data.settings.airTemp ? data.settings.airTemp+'℃' : ''} ／ 防犯フタ確認:${data.settings.coverCheck?'済':'未'}`;
 
-  // 設定フォーム同期
   document.getElementById('setPin').value = data.settings.pin || '';
   document.getElementById('setAutoLock').value = data.settings.autoLockMin || 0;
   document.getElementById('readOnlyBtn').textContent = `閲覧専用モード：${data.settings.readOnly?'ON':'OFF'}`;
@@ -762,23 +801,31 @@ function renderAll() {
   const usedBytes = JSON.stringify(data).length;
   document.getElementById('storageInfo').textContent = `現在の保存容量目安：約 ${(usedBytes/1024).toFixed(1)} KB`;
 
-  // 品種セレクト
-  const sel = document.getElementById('tSpecies');
-  sel.innerHTML = data.species.length
-    ? data.species.map(s => `<option value="${s.name}">${s.name}</option>`).join('')
-    : '<option value="未設定">品種未登録</option>';
-  document.getElementById('speciesHint').textContent = data.species.length ? '' : '※ 先に「品種登録」タブから品種を追加できます。';
+  // 品種の複数選択チェックボックス描画（選択状態を維持）
+  const prevChecked = new Set(Array.from(document.querySelectorAll('input[name="tSpeciesCheck"]:checked')).map(el => el.value));
+  const box = document.getElementById('tSpeciesBox');
+  if (data.species.length) {
+    box.innerHTML = data.species.map(s => `
+      <label class="species-chip">
+        <input type="checkbox" name="tSpeciesCheck" value="${s.name}" ${prevChecked.has(s.name)?'checked':''}>
+        <span>${s.name}</span>
+      </label>
+    `).join('');
+    document.getElementById('speciesHint').textContent = '';
+  } else {
+    box.innerHTML = '<span class="muted">まだ品種が登録されていません</span>';
+    document.getElementById('speciesHint').textContent = '※ 先に「品種登録」タブから品種を追加すると複数選択できます。';
+  }
 
-  // 品種一覧
+  // 品種一覧（複数品種の混泳容器もカウント）
   const sq = (document.getElementById('searchSpecies').value || '').toLowerCase();
   const filteredSpecies = data.species.filter(s => s.name.toLowerCase().includes(sq) || (s.note||'').toLowerCase().includes(sq));
   document.getElementById('speciesCount').textContent = `${data.species.length}種`;
   document.getElementById('speciesList').innerHTML = filteredSpecies.length
     ? filteredSpecies.map(s => {
-        const cnt = data.tanks.filter(t => t.species === s.name);
-        const total = cnt.reduce((a, t) => a + t.male + t.female, 0);
+        const cnt = data.tanks.filter(t => getTankSpeciesList(t).includes(s.name));
         return `<div class="species-item">
-          <div><strong>${s.name}</strong> <span class="badge">${cnt.length}容器 / ${total}匹</span><div class="muted">${s.note||''}</div></div>
+          <div><strong>${s.name}</strong> <span class="badge">${cnt.length}容器</span><div class="muted">${s.note||''}</div></div>
           <div style="display:flex; gap:6px;">
             <button class="secondary small write-btn" onclick="editSpecies('${s.id}')">編集</button>
             <button class="danger small write-btn" onclick="deleteSpecies('${s.id}')">削除</button>
@@ -793,7 +840,8 @@ function renderAll() {
   const fs = document.getElementById('filterStatus').value;
   const sort = document.getElementById('sortOrder').value;
   let list = data.tanks.filter(t => {
-    const matchQ = !q || t.name.toLowerCase().includes(q) || t.species.toLowerCase().includes(q) || (t.memo||'').toLowerCase().includes(q);
+    const spText = getTankSpeciesText(t).toLowerCase();
+    const matchQ = !q || t.name.toLowerCase().includes(q) || spText.includes(q) || (t.memo||'').toLowerCase().includes(q);
     const matchP = fp === 'all' || t.place.includes(fp);
     let matchS = true;
     if (fs === 'unfed') matchS = !t.winterStop && !isFedToday(t);
@@ -806,7 +854,6 @@ function renderAll() {
   if (sort === 'count') list.sort((a,b) => (b.male+b.female) - (a.male+a.female));
   if (sort === 'water') list.sort((a,b) => (a.lastWater||'0').localeCompare(b.lastWater||'0'));
 
-  // サマリー
   const activeTanks = data.tanks.filter(t => !t.winterStop);
   const fedCnt = activeTanks.filter(t => isFedToday(t)).length;
   const pct = activeTanks.length ? Math.round((fedCnt / activeTanks.length) * 100) : 100;
@@ -823,12 +870,16 @@ function renderAll() {
     const amDone = t.fedAmDate === todayKey();
     const pmDone = t.fedPmDate === todayKey();
     const wd = daysSince(t.lastWater);
+    const spArr = getTankSpeciesList(t);
+    const spBadges = spArr.length
+      ? spArr.map(s => `<span class="badge">${s}</span>`).join(' ')
+      : '<span class="muted">未設定</span>';
     return `<div class="card ${cardCls} ${selectedIds.has(t.id)?'selected-card':''}">
       <h2>
         <label class="tank-title"><input type="checkbox" ${selectedIds.has(t.id)?'checked':''} onchange="toggleSelect('${t.id}')"><span>${t.name}</span></label>
         <span>${getStatusBadge(t)} <span class="badge ${placeCls}">${t.place}</span></span>
       </h2>
-      <div style="margin-bottom:4px;"><strong>${t.species}</strong> ${getAlertTags(t)}</div>
+      <div style="margin-bottom:6px; display:flex; flex-wrap:wrap; gap:4px; align-items:center;">${spBadges} ${getAlertTags(t)}</div>
       <div class="tank-stats">
         <span class="counter-box">♂ ${t.male} <button class="secondary small write-btn" onclick="changeCount('${t.id}','male',-1)">-</button><button class="secondary small write-btn" onclick="changeCount('${t.id}','male',1)">+</button></span>
         <span class="counter-box">♀ ${t.female} <button class="secondary small write-btn" onclick="changeCount('${t.id}','female',-1)">-</button><button class="secondary small write-btn" onclick="changeCount('${t.id}','female',1)">+</button></span>
@@ -868,7 +919,7 @@ function renderAll() {
     document.getElementById('autoTable').innerHTML = `<table>
       <thead><tr><th>容器名</th><th>場所</th><th>品種</th><th>♂</th><th>♀</th><th>計</th><th>卵</th><th>水温</th><th>状態</th><th>最終水換え</th></tr></thead>
       <tbody>${data.tanks.map(t=>`<tr>
-        <td><strong>${t.name}</strong></td><td>${t.place}</td><td>${t.species}</td>
+        <td><strong>${t.name}</strong></td><td>${t.place}</td><td>${getTankSpeciesText(t)}</td>
         <td>${t.male}</td><td>${t.female}</td><td>${t.male+t.female}</td><td>${t.eggCount||0}</td>
         <td>${t.temp||'-'}</td><td>${getStatusBadge(t)}</td><td>${t.lastWater||'-'}</td>
       </tr>`).join('')}</tbody>
@@ -883,7 +934,6 @@ function renderAll() {
     </table>`;
   }
 
-  // ログ
   const lq = (document.getElementById('searchLog').value || '').toLowerCase();
   const filteredLogs = data.logs.filter(l => l.text.toLowerCase().includes(lq) || l.time.includes(lq));
   document.getElementById('logList').innerHTML = filteredLogs.length
@@ -908,13 +958,13 @@ function clearLogs() {
 }
 
 function copyTableText() {
-  const lines = data.tanks.map(t => `${t.name}\t${t.place}\t${t.species}\t♂${t.male}/♀${t.female}\t${t.winterStop?'冬季停止':(isFedToday(t)?'エサ済':'未エサ')}`);
+  const lines = data.tanks.map(t => `${t.name}\t${t.place}\t${getTankSpeciesText(t)}\t♂${t.male}/♀${t.female}\t${t.winterStop?'冬季停止':(isFedToday(t)?'エサ済':'未エサ')}`);
   navigator.clipboard.writeText(lines.join('\n')).then(() => toast('一覧をコピーしました'));
 }
 
 function exportCSV() {
   const header = '容器名,場所,品種,オス,メス,合計,卵,水温,冬季停止,最終エサ,最終水換え\n';
-  const rows = data.tanks.map(t => `"${t.name}","${t.place}","${t.species}",${t.male},${t.female},${t.male+t.female},${t.eggCount||0},"${t.temp||''}",${t.winterStop?'ON':'OFF'},"${t.lastFeed||''}","${t.lastWater||''}"`).join('\n');
+  const rows = data.tanks.map(t => `"${t.name}","${t.place}","${getTankSpeciesText(t)}",${t.male},${t.female},${t.male+t.female},${t.eggCount||0},"${t.temp||''}",${t.winterStop?'ON':'OFF'},"${t.lastFeed||''}","${t.lastWater||''}"`).join('\n');
   const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -956,7 +1006,6 @@ function wipeAllData() {
   location.reload();
 }
 
-// 起動時ロック確認
 renderAll();
 if (data.settings.pin) lockNow();
 </script>

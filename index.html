@@ -75,6 +75,11 @@
     padding: 14px;
     margin-bottom: 12px;
     box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    border: 2px solid transparent;
+  }
+  .card.selected-card {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(0, 119, 182, 0.15);
   }
   .card.winter-card {
     border-left: 5px solid var(--winter);
@@ -94,6 +99,18 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
+  }
+  .tank-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .tank-title input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    accent-color: var(--primary);
   }
   .badge {
     font-size: 0.72rem;
@@ -185,13 +202,20 @@
     background: #f1f5f9;
     font-weight: bold;
   }
-  .summary-bar {
+  .bulk-bar {
+    background: #e0f2fe;
+    border: 1px solid #bae6fd;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .bulk-top {
     display: flex;
+    justify-content: space-between;
+    align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
 </style>
 </head>
@@ -235,13 +259,22 @@
       <p class="muted" id="speciesHint" style="margin:8px 0 0;"></p>
     </div>
 
-    <div class="card" style="padding:10px 14px;">
-      <div class="summary-bar" style="margin-bottom:0;">
-        <div id="todaySummary" class="muted" style="font-weight:bold;"></div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="winter small" onclick="setAllWinter(true)">全容器を冬季餌停止</button>
-          <button class="secondary small" onclick="setAllWinter(false)">全容器の停止を解除</button>
+    <!-- サマリー＆複数選択一括操作バー -->
+    <div class="bulk-bar">
+      <div class="bulk-top">
+        <div id="todaySummary" class="muted" style="font-weight:bold; color:#0c4a6e;"></div>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <span class="badge" id="selectedCount">選択中: 0</span>
+          <button class="secondary small" onclick="selectAll(true)">全選択</button>
+          <button class="secondary small" onclick="selectAll(false)">全解除</button>
         </div>
+      </div>
+      <div class="actions" style="margin-top:0;">
+        <button class="accent small bulk-btn" onclick="bulkAction('feed')" disabled>まとめてエサやり</button>
+        <button class="small bulk-btn" onclick="bulkAction('water')" disabled>まとめて水換え</button>
+        <button class="winter small bulk-btn" onclick="bulkAction('winterOn')" disabled>❄️ まとめて冬季餌停止</button>
+        <button class="secondary small bulk-btn" onclick="bulkAction('winterOff')" disabled>まとめて停止解除</button>
+        <button class="danger small bulk-btn" onclick="bulkAction('delete')" disabled>まとめて削除</button>
       </div>
     </div>
 
@@ -299,6 +332,8 @@ let data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
   logs: []
 };
 
+let selectedIds = new Set();
+
 function save() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   renderAll();
@@ -323,6 +358,57 @@ function switchTab(id, btn) {
   document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   btn.classList.add('active');
+}
+
+function toggleSelect(id) {
+  if (selectedIds.has(id)) {
+    selectedIds.delete(id);
+  } else {
+    selectedIds.add(id);
+  }
+  renderAll();
+}
+
+function selectAll(checked) {
+  if (checked) {
+    data.tanks.forEach(t => selectedIds.add(t.id));
+  } else {
+    selectedIds.clear();
+  }
+  renderAll();
+}
+
+function bulkAction(action) {
+  const targets = data.tanks.filter(t => selectedIds.has(t.id));
+  if (targets.length === 0) return;
+
+  const t = nowStr();
+  if (action === 'feed') {
+    let count = 0;
+    targets.forEach(tank => {
+      if (!tank.winterStop) {
+        tank.lastFeed = t;
+        count++;
+      }
+    });
+    if (count > 0) addLog(`選択した${count}容器にまとめてエサやり`);
+    else alert('選択した容器はすべて冬季餌停止中です');
+  } else if (action === 'water') {
+    targets.forEach(tank => tank.lastWater = t);
+    addLog(`選択した${targets.length}容器をまとめて水換え・足し水`);
+  } else if (action === 'winterOn') {
+    targets.forEach(tank => tank.winterStop = true);
+    addLog(`選択した${targets.length}容器を冬季餌停止に設定`);
+  } else if (action === 'winterOff') {
+    targets.forEach(tank => tank.winterStop = false);
+    addLog(`選択した${targets.length}容器の冬季餌停止を解除`);
+  } else if (action === 'delete') {
+    if (!confirm(`選択した${targets.length}容器を削除しますか？`)) return;
+    data.tanks = data.tanks.filter(tank => !selectedIds.has(tank.id));
+    selectedIds.clear();
+    addLog(`${targets.length}容器をまとめて削除`);
+  }
+  save();
 }
 
 function addSpecies() {
@@ -368,6 +454,7 @@ function addTank() {
 function deleteTank(id) {
   if (!confirm('この容器を削除しますか？')) return;
   data.tanks = data.tanks.filter(t => t.id !== id);
+  selectedIds.delete(id);
   save();
 }
 
@@ -376,13 +463,6 @@ function toggleWinter(id) {
   if (!tank) return;
   tank.winterStop = !tank.winterStop;
   addLog(`${tank.name} を${tank.winterStop ? '冬季餌停止' : '通常給餌'}に変更`);
-  save();
-}
-
-function setAllWinter(state) {
-  if (data.tanks.length === 0) return;
-  data.tanks.forEach(t => t.winterStop = state);
-  addLog(`全容器を${state ? '冬季餌停止' : '通常給餌'}に一括変更`);
   save();
 }
 
@@ -415,6 +495,12 @@ function getStatusBadge(t) {
 }
 
 function renderAll() {
+  // 存在しないIDの選択状態を掃除
+  const validIds = new Set(data.tanks.map(t => t.id));
+  selectedIds.forEach(id => {
+    if (!validIds.has(id)) selectedIds.delete(id);
+  });
+
   // 品種セレクトボックス
   const sel = document.getElementById('tSpecies');
   const hint = document.getElementById('speciesHint');
@@ -440,12 +526,17 @@ function renderAll() {
     `).join('')
     : '<div class="muted">まだ品種が登録されていません。上のフォームから追加してください。</div>';
 
-  // 本日のサマリー
+  // 本日のサマリー＆一括ボタン状態
   const fedCount = data.tanks.filter(t => !t.winterStop && isFedToday(t)).length;
   const unfedCount = data.tanks.filter(t => !t.winterStop && !isFedToday(t)).length;
   const winterCount = data.tanks.filter(t => t.winterStop).length;
   document.getElementById('todaySummary').textContent =
     `本日状況：✅済 ${fedCount} ／ ⏳未 ${unfedCount} ／ ❄️停止 ${winterCount}`;
+
+  document.getElementById('selectedCount').textContent = `選択中: ${selectedIds.size}`;
+  document.querySelectorAll('.bulk-btn').forEach(btn => {
+    btn.disabled = selectedIds.size === 0;
+  });
 
   // 水槽カード一覧
   const tl = document.getElementById('tankList');
@@ -454,10 +545,14 @@ function renderAll() {
   } else {
     tl.innerHTML = data.tanks.map(t => {
       const cardCls = t.winterStop ? 'winter-card' : (isFedToday(t) ? 'fed-card' : 'unfed-card');
+      const isSelected = selectedIds.has(t.id);
       return `
-      <div class="card ${cardCls}">
+      <div class="card ${cardCls} ${isSelected ? 'selected-card' : ''}">
         <h2>
-          <span>${t.name}</span>
+          <label class="tank-title">
+            <input type="checkbox" ${isSelected ? 'checked' : ''} onchange="toggleSelect('${t.id}')">
+            <span>${t.name}</span>
+          </label>
           <span>
             ${getStatusBadge(t)}
             <span class="badge ${t.place.includes('屋外') ? 'outdoor' : ''}">${t.place}</span>
@@ -564,6 +659,7 @@ function importData(e) {
       const parsed = JSON.parse(reader.result);
       if (parsed.species && parsed.tanks) {
         data = parsed;
+        selectedIds.clear();
         save();
         alert('バックアップを読み込みました！');
       } else {

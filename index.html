@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>うたう部屋</title>
+<meta name="claude:search" content="ブラウザで使えるカラオケページ。自分の音源と歌詞を読み込み、タップでタイミングを合わせると、歌詞の色が流れるように変わる。お試し曲つき。">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0fb;--ink:#1b1c4a;--panel:#fff;--line:#c9cdea;--btn:#3b36c9;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#12132f;--ink:#eef0ff;--panel:#1d1f48;--line:#3a3d75;--btn:#6a64f0;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#12132f;--ink:#eef0ff;--panel:#1d1f48;--line:#3a3d75;--btn:#6a64f0;color-scheme:dark}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 "M PLUS Rounded 1c",sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+h1{font-size:1.4rem;margin:0 0 12px}
+#screen{aspect-ratio:4/3;background:linear-gradient(#10104a,#2b2aa0 70%,#b0479a);border-radius:12px;display:flex;flex-direction:column;justify-content:flex-end;padding:20px;box-sizing:border-box;gap:14px;position:relative;overflow:hidden}
+#au{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.l{font-weight:900;font-size:clamp(1.3rem,6vw,2rem);position:relative;z-index:1;align-self:flex-start;max-width:100%;color:#fff;-webkit-text-stroke:5px #000;paint-order:stroke fill;min-height:1.6em}
+#b{align-self:flex-end;text-align:right}
+#a::after{content:attr(data-t);position:absolute;inset:0;color:#ffd83d;clip-path:inset(-10px calc(100% - var(--p,0%)) -10px 0)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}
+button,.file{background:var(--btn);color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;cursor:pointer}
+textarea{width:100%;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
+input[type=file]{max-width:100%}
+#tap{width:100%;font-size:1.2rem;padding:18px}
+</style></head><body><main>
+<h1>うたう部屋</h1>
+<div id="screen"><video id="au" playsinline></video><div class="l" id="a" data-t="「お試し曲」か自分の曲で">「お試し曲」か自分の曲で</div><div class="l" id="b">歌いましょう</div></div>
+<div class="row"><button id="demo">お試し曲を歌う</button><button id="stop">止める</button>
+<label>速さ <input type="range" id="rate" min="0.7" max="1.3" step="0.05" value="1"></label></div>
+<h2>自分の曲で歌う</h2>
+<p>① 音源か動画を選ぶ（動画は画面の背景に流れます）</p><input type="file" id="file" accept="audio/*,video/*">
+<p>② 歌詞を1行ずつ入力（LRCファイルなら③は不要）</p><p><input type="file" id="lrc" accept=".lrc,.txt"></p><textarea id="text" rows="6" placeholder="歌詞を貼り付け"></textarea>
+<div class="row"><button id="sync">③ タイミングを合わせる</button><button id="play">④ 歌う</button></div>
+<button id="tap" hidden>この行を歌い始めたらタップ</button>
+<p id="msg" role="status"></p>
+<h2>YouTubeのカラオケ動画で歌う</h2>
+<input id="url" type="url" placeholder="動画のURLを貼り付け" style="width:100%;box-sizing:border-box;padding:10px;font:inherit">
+<div class="row"><button id="yt">動画を表示</button></div><div id="ytbox"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),au=$('au');
+let lines=[],mode='',t0=0,clock=0,last=0,ctx,oscs=[],idx=0;
+const demo=[[1,'よるのまどに ひかりがともる'],[5,'きみのこえが きこえてくる'],[9,'へたでもいい うたってみよう'],[13,'このへやは ぼくらのステージ']].map(([t,s])=>({t,s}));
+const say=s=>$('msg').textContent=s;
+function show(i,p){const a=lines[i]?.s||'',b=lines[i+1]?.s||'';$('a').textContent=$('a').dataset.t=a;$('b').textContent=b;$('a').style.setProperty('--p',p+'%')}
+function stop(){mode='';au.pause();oscs.forEach(o=>{try{o.stop()}catch(e){}});oscs=[];$('tap').hidden=true}
+$('stop').onclick=()=>{stop();say('止めました')};
+$('demo').onclick=()=>{stop();ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
+ const r=+$('rate').value,n=[60,64,67,69,67,64,62,67];
+ for(let i=0;i<32;i++){const o=ctx.createOscillator(),g=ctx.createGain(),s=ctx.currentTime+(1+i*.5)/r;
+  o.type='triangle';o.frequency.value=440*2**((n[i%8]-69)/12);g.gain.setValueAtTime(.2,s);g.gain.exponentialRampToValueAtTime(.001,s+.45/r);
+  o.connect(g).connect(ctx.destination);o.start(s);o.stop(s+.5/r);oscs.push(o)}
+ lines=demo;mode='demo';clock=0;last=performance.now();say('')};
+$('file').onchange=e=>{const f=e.target.files[0];if(f){stop();au.src=URL.createObjectURL(f);say('音源を読み込みました')}};
+const ready=()=>au.src&&$('text').value.trim()||(say('音源と歌詞の両方を用意してください'),false);
+const begin=()=>{au.currentTime=0;au.playbackRate=+$('rate').value;au.play().catch(()=>say('この音源は再生できません。別のファイルを選んでください'))};
+let timed=[],src='';
+$('sync').onclick=()=>{if(!ready())return;stop();src=$('text').value;timed=[];lines=src.split('\n').filter(s=>s.trim()).map(s=>({s}));idx=0;mode='sync';$('tap').hidden=false;show(0,0);say('上の行を歌い始めたらタップしてください');begin()};
+$('tap').onclick=()=>{lines[idx].t=au.currentTime;idx++;if(idx>=lines.length){timed=lines;stop();say('完了しました。「④ 歌う」を押してください')}else show(idx,0)};
+function parse(x){return x.split('\n').flatMap(l=>{const m=l.match(/^((?:\[\d+:\d+(?:\.\d+)?\])+)(.*)/);return m&&m[2].trim()?[...m[1].matchAll(/(\d+):([\d.]+)/g)].map(a=>({t:+a[1]*60+ +a[2],s:m[2].trim()})):[]}).sort((a,b)=>a.t-b.t)}
+$('lrc').onchange=async e=>{const f=e.target.files[0];if(f){$('text').value=await f.text();say('歌詞を読み込みました')}};
+$('yt').onclick=()=>{const m=$('url').value.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/);if(!m)return say('YouTubeの動画URLを確認してください');stop();$('ytbox').innerHTML=`<iframe src="https://www.youtube.com/embed/${m[1]}" title="YouTube" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;aspect-ratio:16/9;border:0"></iframe>`};
+$('play').onclick=()=>{if(!ready())return;const a=parse($('text').value);if(a.length){stop();lines=a;mode='song';return begin()}if(!timed.length||src!==$('text').value)return say('先に「③ タイミングを合わせる」を押してください');stop();lines=timed;mode='song';begin()};
+$('rate').oninput=()=>au.playbackRate=+$('rate').value;
+(function loop(now){requestAnimationFrame(loop);
+ if(mode!=='demo'&&mode!=='song')return;
+ let t=au.currentTime;
+ if(mode==='demo'){clock+=(now-last)/1000*+$('rate').value;last=now;t=clock;if(t>17){stop();say('おつかれさまでした！');return}}
+ let i=0;while(lines[i+1]&&t>=lines[i+1].t)i++;
+ const s=lines[i].t,e=lines[i+1]?.t??s+4;
+ if(t<s){show(i,0);return}
+ show(i,Math.max(0,Math.min(100,(t-s)/(e-s)*100)));
+})(0);
+au.onended=()=>{if(mode){stop();say('おつかれさまでした！')}};
+</script></body></html>

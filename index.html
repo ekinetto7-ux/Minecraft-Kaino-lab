@@ -1,89 +1,805 @@
-<!doctype html>
-<html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>うたう部屋</title>
-<meta name="claude:search" content="ブラウザで使えるカラオケページ。自分の音源と歌詞を読み込み、タップでタイミングを合わせると、歌詞の色が流れるように変わる。お試し曲つき。">
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;900&display=swap" rel="stylesheet">
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2027 COUNTDOWN | 日本時間 年越しカウントダウン</title>
 <style>
-:root{--bg:#eef0fb;--ink:#1b1c4a;--panel:#fff;--line:#c9cdea;--btn:#3b36c9;color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#12132f;--ink:#eef0ff;--panel:#1d1f48;--line:#3a3d75;--btn:#6a64f0;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#12132f;--ink:#eef0ff;--panel:#1d1f48;--line:#3a3d75;--btn:#6a64f0;color-scheme:dark}
-:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 "M PLUS Rounded 1c",sans-serif}
-main{max-width:640px;margin:auto;padding:16px}
-h1{font-size:1.4rem;margin:0 0 12px}
-#screen{aspect-ratio:4/3;background:linear-gradient(#10104a,#2b2aa0 70%,#b0479a);border-radius:12px;display:flex;flex-direction:column;justify-content:flex-end;padding:20px;box-sizing:border-box;gap:14px;position:relative;overflow:hidden}
-#au{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.l{font-weight:900;font-size:clamp(1.3rem,6vw,2rem);position:relative;z-index:1;align-self:flex-start;max-width:100%;color:#fff;-webkit-text-stroke:5px #000;paint-order:stroke fill;min-height:1.6em}
-#b{align-self:flex-end;text-align:right}
-#a::after{content:attr(data-t);position:absolute;inset:0;color:#ffd83d;clip-path:inset(-10px calc(100% - var(--p,0%)) -10px 0)}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}
-button,.file{background:var(--btn);color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;cursor:pointer}
-textarea{width:100%;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
-input[type=file]{max-width:100%}
-#tap{width:100%;font-size:1.2rem;padding:18px}
-</style></head><body><main>
-<h1>うたう部屋</h1>
-<div id="screen"><video id="au" playsinline></video><div class="l" id="a" data-t="「お試し曲」か自分の曲で">「お試し曲」か自分の曲で</div><div class="l" id="b">歌いましょう</div></div>
-<div class="row"><button id="demo">お試し曲を歌う</button><button id="stop">止める</button>
-<label>速さ <input type="range" id="rate" min="0.7" max="1.3" step="0.05" value="1"></label></div>
-<h2>自分の曲で歌う</h2>
-<p>① 音源か動画を選ぶ（動画は画面の背景に流れます）</p><input type="file" id="file" accept="audio/*,video/*">
-<div class="row"><button id="auto">歌詞を自動で作る</button></div>
-<p>② 歌詞を1行ずつ入力（LRCファイルなら③は不要）</p><p><input type="file" id="lrc" accept=".lrc,.txt"></p><textarea id="text" rows="6" placeholder="歌詞を貼り付け"></textarea>
-<div class="row"><button id="sync">③ タイミングを合わせる</button><button id="play">④ 歌う</button></div>
-<button id="tap" hidden>この行を歌い始めたらタップ</button>
-<p id="msg" role="status"></p>
-<h2>YouTubeのカラオケ動画で歌う</h2>
-<input id="url" type="url" placeholder="動画のURLを貼り付け" style="width:100%;box-sizing:border-box;padding:10px;font:inherit">
-<div class="row"><button id="yt">動画を表示</button></div><div id="ytbox"></div>
-</main>
+  /* ===========================
+     基本変数・リセット
+     =========================== */
+  :root {
+    --bg-top: #040714;
+    --bg-bottom: #0b132b;
+    --gold: #ffd166;
+    --gold-deep: #f4a261;
+    --cyan: #00e5ff;
+    --blue: #3a86ff;
+    --pink: #ff2a85;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --glass-bg: rgba(15, 23, 42, 0.55);
+    --glass-border: rgba(255, 255, 255, 0.14);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+    background: radial-gradient(circle at 50% 25%, #111c3f 0%, var(--bg-bottom) 45%, var(--bg-top) 100%);
+    color: var(--text-main);
+    transition: background 1.2s ease;
+  }
+
+  /* 残り60秒以下のドラマチックモード */
+  body.urgent {
+    background: radial-gradient(circle at 50% 30%, #2a1236 0%, #110b29 50%, #05030d 100%);
+  }
+
+  /* 新年到達モード */
+  body.new-year {
+    background: radial-gradient(circle at 50% 25%, #2b1d0e 0%, #120d26 50%, #04040e 100%);
+  }
+
+  /* 背景キャンバス（星空・パーティクル・花火・紙吹雪） */
+  #fxCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* メインUIオーバーレイ */
+  .app {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: clamp(16px, 4vw, 36px);
+    text-align: center;
+  }
+
+  /* 上部ヘッダー */
+  .header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .title {
+    font-size: clamp(1.1rem, 3.2vw, 2rem);
+    font-weight: 800;
+    letter-spacing: 0.28em;
+    background: linear-gradient(90deg, var(--gold), #fff7d6, var(--cyan));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 24px rgba(0, 229, 255, 0.25);
+  }
+
+  .now-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(8px);
+    font-size: clamp(0.78rem, 2vw, 0.95rem);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .now-badge strong {
+    color: var(--text-main);
+    font-weight: 700;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan);
+    animation: blink 1.4s infinite ease-in-out;
+  }
+
+  body.urgent .dot {
+    background: var(--pink);
+    box-shadow: 0 0 12px var(--pink);
+  }
+
+  body.new-year .dot {
+    background: var(--gold);
+    box-shadow: 0 0 12px var(--gold);
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.8); }
+  }
+
+  /* 中央ステージ */
+  .stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    max-width: 1000px;
+  }
+
+  .status-label {
+    font-size: clamp(0.85rem, 2.2vw, 1.15rem);
+    letter-spacing: 0.2em;
+    color: var(--cyan);
+    margin-bottom: 18px;
+    text-transform: uppercase;
+    font-weight: 600;
+    transition: color 0.5s ease;
+  }
+
+  body.urgent .status-label {
+    color: var(--pink);
+  }
+
+  /* カウントダウングリッド */
+  .countdown-grid {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    gap: clamp(8px, 2.5vw, 28px);
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+
+  .time-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: clamp(64px, 18vw, 180px);
+    padding: clamp(12px, 2.5vw, 26px) clamp(6px, 1.5vw, 18px);
+    border-radius: 20px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    transition: transform 0.2s ease, border-color 0.5s ease, box-shadow 0.5s ease;
+  }
+
+  body.urgent .time-box {
+    border-color: rgba(255, 42, 133, 0.45);
+    box-shadow: 0 12px 44px rgba(255, 42, 133, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  .num {
+    font-size: clamp(2.4rem, 11vw, 7.2rem);
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #ffffff 0%, var(--cyan) 58%, var(--blue) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 18px rgba(0, 229, 255, 0.35));
+  }
+
+  body.urgent .num {
+    background: linear-gradient(180deg, #fff5d6 0%, var(--gold) 45%, var(--pink) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 24px rgba(255, 42, 133, 0.45));
+  }
+
+  .unit {
+    margin-top: 8px;
+    font-size: clamp(0.65rem, 1.8vw, 0.9rem);
+    letter-spacing: 0.2em;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .colon {
+    font-size: clamp(2rem, 8vw, 5.5rem);
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.4);
+    transform: translateY(-10%);
+    user-select: none;
+  }
+
+  /* 残り10秒のミリ秒＆大パルス演出 */
+  .ms-bar {
+    margin-top: 16px;
+    font-size: clamp(1rem, 3vw, 1.6rem);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+    text-shadow: 0 0 12px rgba(255, 209, 102, 0.45);
+  }
+
+  /* 残り10秒の単体巨大表示 */
+  .final-ten {
+    display: none;
+    font-size: clamp(7rem, 30vw, 16rem);
+    font-weight: 900;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #fff8dc 0%, var(--gold) 45%, var(--pink) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 36px rgba(255, 209, 102, 0.65));
+  }
+
+  .pulse-pop {
+    animation: pulsePop 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes pulsePop {
+    0% { transform: scale(1.28); opacity: 0.7; }
+    40% { transform: scale(0.98); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ハッピーニューイヤー表示 */
+  .celebration {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    animation: celebrateIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @keyframes celebrateIn {
+    0% { transform: scale(0.6); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .hny-title {
+    font-size: clamp(2.1rem, 8.5vw, 5.5rem);
+    font-weight: 900;
+    line-height: 1.08;
+    letter-spacing: 0.06em;
+    background: linear-gradient(90deg, var(--gold), #fff8d6, var(--cyan), var(--pink), var(--gold));
+    background-size: 250% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shimmer 3.5s linear infinite;
+    filter: drop-shadow(0 0 28px rgba(255, 209, 102, 0.45));
+  }
+
+  @keyframes shimmer {
+    0% { background-position: 0% center; }
+    100% { background-position: 250% center; }
+  }
+
+  .hny-sub {
+    font-size: clamp(1rem, 3vw, 1.65rem);
+    font-weight: 700;
+    color: #fff6d6;
+    letter-spacing: 0.14em;
+    text-shadow: 0 0 18px rgba(255, 209, 102, 0.5);
+  }
+
+  /* 下部コントロールバー */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    color: var(--text-main);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: clamp(0.8rem, 2vw, 0.92rem);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+  }
+
+  .btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.35);
+    transform: translateY(-1px);
+  }
+
+  .btn:active {
+    transform: scale(0.96);
+  }
+
+  .btn-primary {
+    border-color: rgba(0, 229, 255, 0.45);
+    color: #e0faff;
+  }
+
+  .btn-gold {
+    border-color: rgba(255, 209, 102, 0.55);
+    color: var(--gold);
+  }
+
+  .test-indicator {
+    display: none;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255, 42, 133, 0.2);
+    border: 1px solid rgba(255, 42, 133, 0.6);
+    color: #ffb3d1;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  /* スマホ極小幅対応 */
+  @media (max-width: 420px) {
+    .time-box {
+      min-width: 62px;
+      border-radius: 14px;
+    }
+    .colon {
+      font-size: 1.8rem;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <!-- 背景＆花火・紙吹雪キャンバス -->
+  <canvas id="fxCanvas"></canvas>
+
+  <!-- メインコンテンツ -->
+  <div class="app">
+    <header class="header">
+      <div class="title">2027 COUNTDOWN</div>
+      <div class="now-badge">
+        <span class="dot"></span>
+        <span>日本時間 (JST)</span>
+        <strong id="jstClock">--:--:--</strong>
+      </div>
+      <div class="test-indicator" id="testBadge">テストモード実行中</div>
+    </header>
+
+    <main class="stage">
+      <div class="status-label" id="statusLabel">UNTIL 2027.01.01 00:00:00 JST</div>
+
+      <!-- 通常カウントダウン -->
+      <div class="countdown-grid" id="countdownGrid">
+        <div class="time-box">
+          <div class="num" id="hours">00</div>
+          <div class="unit">HOURS</div>
+        </div>
+        <div class="colon">:</div>
+        <div class="time-box">
+          <div class="num" id="minutes">00</div>
+          <div class="unit">MIN</div>
+        </div>
+        <div class="colon">:</div>
+        <div class="time-box">
+          <div class="num" id="seconds">00</div>
+          <div class="unit">SEC</div>
+        </div>
+      </div>
+
+      <!-- 残り10秒の巨大数字 -->
+      <div class="final-ten" id="finalTen">10</div>
+
+      <!-- ミリ秒表示 -->
+      <div class="ms-bar" id="msBar">.000</div>
+
+      <!-- 新年到達メッセージ -->
+      <div class="celebration" id="celebration">
+        <div class="hny-title">HAPPY NEW YEAR<br>2027!</div>
+        <div class="hny-sub">あけましておめでとうございます！</div>
+      </div>
+    </main>
+
+    <footer class="controls">
+      <button class="btn btn-gold" id="testBtn">10秒前からテスト</button>
+      <button class="btn btn-primary" id="resetBtn" style="display:none;">本番に戻す</button>
+      <button class="btn" id="fullscreenBtn">全画面表示</button>
+    </footer>
+  </div>
+
 <script>
-const $=id=>document.getElementById(id),au=$('au');
-let lines=[],mode='',t0=0,clock=0,last=0,ctx,oscs=[],idx=0;
-const demo=[[1,'よるのまどに ひかりがともる'],[5,'きみのこえが きこえてくる'],[9,'へたでもいい うたってみよう'],[13,'このへやは ぼくらのステージ']].map(([t,s])=>({t,s}));
-const say=s=>$('msg').textContent=s;
-function show(i,p){const a=lines[i]?.s||'',b=lines[i+1]?.s||'';$('a').textContent=$('a').dataset.t=a;$('b').textContent=b;$('a').style.setProperty('--p',p+'%')}
-function stop(){mode='';au.pause();oscs.forEach(o=>{try{o.stop()}catch(e){}});oscs=[];$('tap').hidden=true}
-$('stop').onclick=()=>{stop();say('止めました')};
-$('demo').onclick=()=>{stop();ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
- const r=+$('rate').value,n=[60,64,67,69,67,64,62,67];
- for(let i=0;i<32;i++){const o=ctx.createOscillator(),g=ctx.createGain(),s=ctx.currentTime+(1+i*.5)/r;
-  o.type='triangle';o.frequency.value=440*2**((n[i%8]-69)/12);g.gain.setValueAtTime(.2,s);g.gain.exponentialRampToValueAtTime(.001,s+.45/r);
-  o.connect(g).connect(ctx.destination);o.start(s);o.stop(s+.5/r);oscs.push(o)}
- lines=demo;mode='demo';clock=0;last=performance.now();say('')};
-$('file').onchange=e=>{const f=e.target.files[0];if(f){stop();au.src=URL.createObjectURL(f);say('音源を読み込みました')}};
-const ready=()=>au.src&&$('text').value.trim()||(say('音源と歌詞の両方を用意してください'),false);
-const begin=()=>{au.currentTime=0;au.playbackRate=+$('rate').value;au.play().catch(()=>say('この音源は再生できません。別のファイルを選んでください'))};
-let timed=[],src='';
-$('sync').onclick=()=>{if(!ready())return;stop();src=$('text').value;timed=[];lines=src.split('\n').filter(s=>s.trim()).map(s=>({s}));idx=0;mode='sync';$('tap').hidden=false;show(0,0);say('上の行を歌い始めたらタップしてください');begin()};
-$('tap').onclick=()=>{lines[idx].t=au.currentTime;idx++;if(idx>=lines.length){timed=lines;stop();say('完了しました。「④ 歌う」を押してください')}else show(idx,0)};
-let asr;
-$('auto').onclick=async()=>{const f=$('file').files[0];if(!f)return say('先に音源か動画を選んでください');const btn=$('auto');btn.disabled=true;stop();
- try{say('準備中です。初回は時間がかかります');
-  const ac=new AudioContext({sampleRate:16000}),buf=await ac.decodeAudioData(await f.arrayBuffer());ac.close();
-  const pcm=new Float32Array(buf.length);for(let c=0;c<buf.numberOfChannels;c++)buf.getChannelData(c).forEach((v,i)=>pcm[i]+=v/buf.numberOfChannels);
-  if(!asr){const {pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2');asr=await pipeline('automatic-speech-recognition','onnx-community/whisper-base')}
-  say('歌声を聞き取っています。画面を閉じずにお待ちください');
-  const out=await asr(pcm,{language:'japanese',task:'transcribe',return_timestamps:true,chunk_length_s:30,stride_length_s:5});
-  if($('file').files[0]!==f)return say('音源が変わったので、もう一度押してください');
-  const lrc=out.chunks.filter(c=>c.text.trim()).map(c=>{const t=Math.round(c.timestamp[0]*100);return `[${String(Math.floor(t/6000)).padStart(2,'0')}:${(t%6000/100).toFixed(2).padStart(5,'0')}]${c.text.trim()}`});
-  if(!lrc.length)return say('歌声を聞き取れませんでした。ボーカル入りの音源で試してください');
-  $('text').value=lrc.join('\n');say('できました。間違いを直して「④ 歌う」を押してください')
- }catch(e){console.error(e);say('自動作成に失敗しました。通信状態か、別の音源で試してください')}finally{btn.disabled=false}};
-function parse(x){return x.split('\n').flatMap(l=>{const m=l.match(/^((?:\[\d+:\d+(?:\.\d+)?\])+)(.*)/);return m&&m[2].trim()?[...m[1].matchAll(/(\d+):([\d.]+)/g)].map(a=>({t:+a[1]*60+ +a[2],s:m[2].trim()})):[]}).sort((a,b)=>a.t-b.t)}
-$('lrc').onchange=async e=>{const f=e.target.files[0];if(f){$('text').value=await f.text();say('歌詞を読み込みました')}};
-$('yt').onclick=()=>{const m=$('url').value.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/);if(!m)return say('YouTubeの動画URLを確認してください');stop();$('ytbox').innerHTML=`<iframe src="https://www.youtube.com/embed/${m[1]}" title="YouTube" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;aspect-ratio:16/9;border:0"></iframe>`};
-$('play').onclick=()=>{if(!ready())return;const a=parse($('text').value);if(a.length){stop();lines=a;mode='song';return begin()}if(!timed.length||src!==$('text').value)return say('先に「③ タイミングを合わせる」を押してください');stop();lines=timed;mode='song';begin()};
-$('rate').oninput=()=>au.playbackRate=+$('rate').value;
-(function loop(now){requestAnimationFrame(loop);
- if(mode!=='demo'&&mode!=='song')return;
- let t=au.currentTime;
- if(mode==='demo'){clock+=(now-last)/1000*+$('rate').value;last=now;t=clock;if(t>17){stop();say('おつかれさまでした！');return}}
- let i=0;while(lines[i+1]&&t>=lines[i+1].t)i++;
- const s=lines[i].t,e=lines[i+1]?.t??s+4;
- if(t<s){show(i,0);return}
- show(i,Math.max(0,Math.min(100,(t-s)/(e-s)*100)));
-})(0);
-au.onended=()=>{if(mode){stop();say('おつかれさまでした！')}};
-</script></body></html>
+(() => {
+  'use strict';
+
+  // ===========================
+  // DOM参照
+  // ===========================
+  const jstClockEl = document.getElementById('jstClock');
+  const statusLabelEl = document.getElementById('statusLabel');
+  const countdownGridEl = document.getElementById('countdownGrid');
+  const hoursEl = document.getElementById('hours');
+  const minutesEl = document.getElementById('minutes');
+  const secondsEl = document.getElementById('seconds');
+  const msBarEl = document.getElementById('msBar');
+  const finalTenEl = document.getElementById('finalTen');
+  const celebrationEl = document.getElementById('celebration');
+  const testBadgeEl = document.getElementById('testBadge');
+  const testBtn = document.getElementById('testBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+  // ===========================
+  // ターゲット時刻（2027年1月1日 00:00:00 JST / UTC+9）
+  // ===========================
+  const REAL_TARGET_MS = new Date('2027-01-01T00:00:00+09:00').getTime();
+  let isTestMode = false;
+  let activeTargetMs = REAL_TARGET_MS;
+  let lastFinalSecond = -1;
+  let isCelebrating = false;
+
+  // 日本時間のフォーマット用（ブラウザのタイムゾーンに依存せずJSTで表示）
+  const jstFormatter = new Intl.DateTimeFormat('ja-JP', {
+    timeZone: 'Asia/Tokyo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false
+  });
+
+  function pad(num, len = 2) {
+    return String(Math.floor(Math.max(0, num))).padStart(len, '0');
+  }
+
+  // ===========================
+  // キャンバス演出（星空・微粒子・花火・紙吹雪）
+  // ===========================
+  const canvas = document.getElementById('fxCanvas');
+  const ctx = canvas.getContext('2d');
+  let width = 0;
+  let height = 0;
+  let stars = [];
+  let fireworks = [];
+  let sparks = [];
+  let confetti = [];
+  let lastLaunchTime = 0;
+
+  const COLORS = [
+    '#ffd166', // ゴールド
+    '#00e5ff', // ネオンシアン
+    '#3a86ff', // ネオンブルー
+    '#ff2a85', // ネオンピンク
+    '#a855f7', // パープル
+    '#ffffff'  // ホワイト
+  ];
+
+  function resizeCanvas() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    initStars();
+  }
+
+  function initStars() {
+    const count = Math.min(140, Math.floor((width * height) / 9000));
+    stars = Array.from({ length: count }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: Math.random() * 1.8 + 0.4,
+      alpha: Math.random() * 0.8 + 0.2,
+      speed: Math.random() * 0.015 + 0.005,
+      drift: Math.random() * 0.25 + 0.05
+    }));
+  }
+
+  // 花火を1発打ち上げ
+  function launchFirework(x = null, targetY = null) {
+    const startX = x !== null ? x : width * (0.15 + Math.random() * 0.7);
+    const destY = targetY !== null ? targetY : height * (0.12 + Math.random() * 0.36);
+    fireworks.push({
+      x: startX,
+      y: height + 10,
+      vx: (Math.random() - 0.5) * 2.2,
+      vy: -(height - destY) * 0.022 - 4,
+      destY,
+      color: COLORS[Math.floor(Math.random() * COLORS.length)]
+    });
+  }
+
+  // 花火の炸裂パーティクル生成
+  function explodeFirework(x, y, baseColor) {
+    const count = 65 + Math.floor(Math.random() * 40);
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
+      const speed = Math.random() * 5.8 + 1.5;
+      sparks.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        alpha: 1,
+        decay: Math.random() * 0.014 + 0.011,
+        color: Math.random() < 0.75 ? baseColor : COLORS[Math.floor(Math.random() * COLORS.length)],
+        size: Math.random() * 2.4 + 1.2
+      });
+    }
+  }
+
+  // 紙吹雪の生成
+  function spawnConfetti(amount = 8) {
+    for (let i = 0; i < amount; i++) {
+      confetti.push({
+        x: Math.random() * width,
+        y: -15,
+        w: Math.random() * 8 + 4,
+        h: Math.random() * 5 + 3,
+        vx: (Math.random() - 0.5) * 2.4,
+        vy: Math.random() * 2.8 + 1.8,
+        angle: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.16,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)]
+      });
+    }
+  }
+
+  function renderFX(now) {
+    // 残像を残すための半透明クリア
+    ctx.fillStyle = isCelebrating ? 'rgba(6, 7, 20, 0.22)' : 'rgba(6, 10, 24, 0.35)';
+    ctx.fillRect(0, 0, width, height);
+
+    // 星空の描画
+    for (const s of stars) {
+      s.alpha += s.speed;
+      s.y -= s.drift;
+      if (s.y < -4) s.y = height + 4;
+      const twinkle = 0.3 + Math.abs(Math.sin(s.alpha)) * 0.7;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 255, 255, ${twinkle})`;
+      ctx.fill();
+    }
+
+    // 新年モード時は連続で花火＆紙吹雪
+    if (isCelebrating) {
+      if (now - lastLaunchTime > 420) {
+        launchFirework();
+        if (Math.random() < 0.45) launchFirework();
+        lastLaunchTime = now;
+      }
+      if (confetti.length < 180) {
+        spawnConfetti(3);
+      }
+    }
+
+    // 花火の更新・描画
+    for (let i = fireworks.length - 1; i >= 0; i--) {
+      const f = fireworks[i];
+      f.x += f.vx;
+      f.y += f.vy;
+      f.vy += 0.06;
+
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, 2.8, 0, Math.PI * 2);
+      ctx.fillStyle = f.color;
+      ctx.fill();
+
+      if (f.y <= f.destY || f.vy >= 0) {
+        explodeFirework(f.x, f.y, f.color);
+        fireworks.splice(i, 1);
+      }
+    }
+
+    // 火花の更新・描画
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const p = sparks[i];
+      p.vx *= 0.98;
+      p.vy *= 0.98;
+      p.vy += 0.07;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.alpha -= p.decay;
+
+      if (p.alpha <= 0) {
+        sparks.splice(i, 1);
+        continue;
+      }
+
+      ctx.globalAlpha = p.alpha;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 紙吹雪の更新・描画
+    for (let i = confetti.length - 1; i >= 0; i--) {
+      const c = confetti[i];
+      c.x += c.vx + Math.sin(c.angle) * 0.6;
+      c.y += c.vy;
+      c.angle += c.spin;
+
+      if (c.y > height + 20) {
+        confetti.splice(i, 1);
+        continue;
+      }
+
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.angle);
+      ctx.fillStyle = c.color;
+      ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+      ctx.restore();
+    }
+  }
+
+  // ===========================
+  // カウントダウン状態更新
+  // ===========================
+  function enterCelebration() {
+    if (isCelebrating) return;
+    isCelebrating = true;
+    document.body.classList.remove('urgent');
+    document.body.classList.add('new-year');
+    statusLabelEl.style.display = 'none';
+    countdownGridEl.style.display = 'none';
+    finalTenEl.style.display = 'none';
+    msBarEl.style.display = 'none';
+    celebrationEl.style.display = 'flex';
+
+    // 初回に豪華に3発同時打ち上げ＆紙吹雪
+    launchFirework(width * 0.25, height * 0.24);
+    launchFirework(width * 0.5, height * 0.18);
+    launchFirework(width * 0.75, height * 0.24);
+    spawnConfetti(90);
+    lastLaunchTime = performance.now();
+  }
+
+  function resetVisualState() {
+    isCelebrating = false;
+    lastFinalSecond = -1;
+    document.body.classList.remove('urgent', 'new-year');
+    statusLabelEl.style.display = 'block';
+    countdownGridEl.style.display = 'flex';
+    finalTenEl.style.display = 'none';
+    msBarEl.style.display = 'block';
+    celebrationEl.style.display = 'none';
+    fireworks = [];
+    sparks = [];
+    confetti = [];
+  }
+
+  function tick(perfNow) {
+    const nowMs = Date.now();
+    // 現在の日本時間を更新
+    jstClockEl.textContent = jstFormatter.format(new Date(nowMs));
+
+    const diff = activeTargetMs - nowMs;
+
+    if (diff <= 0) {
+      enterCelebration();
+    } else {
+      const totalSec = Math.floor(diff / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      const ms = diff % 1000;
+
+      // 残り60秒以下でドラマチックモード
+      if (diff <= 60000) {
+        document.body.classList.add('urgent');
+      } else {
+        document.body.classList.remove('urgent');
+      }
+
+      // 残り10秒以下は巨大な単体数字＋パルスアニメーション
+      if (diff <= 10000) {
+        const displaySec = Math.ceil(diff / 1000);
+        countdownGridEl.style.display = 'none';
+        finalTenEl.style.display = 'block';
+        statusLabelEl.textContent = 'FINAL COUNTDOWN';
+
+        if (displaySec !== lastFinalSecond) {
+          lastFinalSecond = displaySec;
+          finalTenEl.textContent = displaySec;
+          finalTenEl.classList.remove('pulse-pop');
+          void finalTenEl.offsetWidth; // リフローでアニメ再起動
+          finalTenEl.classList.add('pulse-pop');
+        }
+      } else {
+        countdownGridEl.style.display = 'flex';
+        finalTenEl.style.display = 'none';
+        statusLabelEl.textContent = isTestMode
+          ? 'TEST MODE COUNTDOWN'
+          : 'UNTIL 2027.01.01 00:00:00 JST';
+
+        hoursEl.textContent = pad(hrs);
+        minutesEl.textContent = pad(mins);
+        secondsEl.textContent = pad(secs);
+      }
+
+      msBarEl.textContent = `.${pad(ms, 3)}`;
+    }
+
+    renderFX(perfNow);
+    requestAnimationFrame(tick);
+  }
+
+  // ===========================
+  // ボタンイベント
+  // ===========================
+  testBtn.addEventListener('click', () => {
+    resetVisualState();
+    isTestMode = true;
+    activeTargetMs = Date.now() + 10000;
+    testBadgeEl.style.display = 'inline-block';
+    testBtn.style.display = 'none';
+    resetBtn.style.display = 'inline-block';
+  });
+
+  resetBtn.addEventListener('click', () => {
+    resetVisualState();
+    isTestMode = false;
+    activeTargetMs = REAL_TARGET_MS;
+    testBadgeEl.style.display = 'none';
+    testBtn.style.display = 'inline-block';
+    resetBtn.style.display = 'none';
+  });
+
+  fullscreenBtn.addEventListener('click', async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+        fullscreenBtn.textContent = '全画面を解除';
+      } else {
+        await document.exitFullscreen();
+        fullscreenBtn.textContent = '全画面表示';
+      }
+    } catch {
+      fullscreenBtn.textContent = '全画面非対応';
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    fullscreenBtn.textContent = document.fullscreenElement ? '全画面を解除' : '全画面表示';
+  });
+
+  window.addEventListener('resize', resizeCanvas);
+
+  // ===========================
+  // 起動
+  // ===========================
+  window.onload = () => {
+    resizeCanvas();
+    requestAnimationFrame(tick);
+  };
+})();
+</script>
+</body>
+</html>
